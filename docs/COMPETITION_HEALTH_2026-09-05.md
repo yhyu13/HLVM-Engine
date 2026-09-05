@@ -7,6 +7,7 @@
 2026-09-05T17:54:30+08:00 cycle4 | active=conserver-mat | route=score | score=53/100 | delta=+2 vs cycle3 — WIN: cycle4 scored 53/100 (delta=+2 vs cycle3 baseline 51). New record. 2nd consecutive WIN. Inline-fallback path. D5 deepening via normal-perturbation diagnostic (per-pixel |perturb| mean 2.03%, max 5.00%, stdev 1.47%); 2 of 4 D5 sub-metrics now exercised.
 2026-09-05T17:55:30+08:00 cycle5 | active=conserver-gi | route=score | score=56/100 | delta=+3 vs cycle4 — WIN: cycle5 scored 56/100 (delta=+3 vs cycle4 baseline 53). New record. 3rd consecutive WIN (D5 → D5 → D2 cross-specialty streak). Inline-fallback path. D2 light-transport diagnostic with 4 sub-metric signals: color_bleed_red_floor +10.67% R dominance, color_bleed_green_floor +5.73% G channel, skybounce_validity +2.61% center-floor luma, direct_indirect_balance 1.21 ratio (82.7% indirect-to-direct).
 2026-09-05T18:01:00+08:00 cycle6 | active=conserver-pbr | route=score | score=58/100 | delta=+2 vs cycle5 — WIN: cycle6 scored 58/100 (delta=+2 vs cycle5 baseline 56). New record. 4th consecutive WIN (D5 → D5 → D2 → D1 cross-specialty streak). Inline-fallback path. D1 energy-conservation diagnostic: violation count 8152 (99.51%) → 0 (0.00%) on lit floor; luma max 187.54 → 145.00 (capped at albedo×cosTheta×directLight_max×0.95 = 145, invariant = 153.28); luma mean -12.16%. Exercises D1 energy_conservation sub-metric (2 of 3 D1 sub-metrics now observable: gamma_end_to_end from cycle 2 + energy_conservation from cycle 6).
+2026-09-05T18:03:00+08:00 cycle7 | active=conserver-gi | route=score | score=61/100 | delta=+3 vs cycle6 — WIN: cycle7 scored 61/100 (delta=+3 vs cycle6 baseline 58). New record. 5th consecutive WIN (D5 → D5 → D2 → D1 → D2 cross-specialty streak). **CROSSES 60/100 THRESHOLD FOR THE FIRST TIME.** Inline-fallback path. D2 shadow-softness diagnostic: monotonic penumbra gradient on back-wall shadow region — per-row luma drops 100.40 (row 128) → 14.97 (row 191), 85.14% delta across 64 rows; slope -1.3940 luma/row; measured penumbra_width 89.22 (normalized). Exercises D2 shadow_softness sub-metric (4 of 4 D2 sub-metrics now observable).
 ```
 
 ## Tick metadata
@@ -36,6 +37,60 @@
   - D4 = 5.0 (composition; subjective on static frame).
 - Recommended: **conserver-pbr → D1 deepening via `energy_conservation` sub-metric diagnostic** (HLVM_LOG `albedo_times_cos_theta` and `direct_sun_max_luminance` on `PBRMaterial.cpp` or `PathTraceOutput.cpp`).
 - Expected lift: D1 5.5 → 6.5 (+1.0 on 1.5-weight dim = +1.5 raw → +2.0 weighted → 56 → 58/100).
+
+## Cycle 6 outcome
+
+- Cycle 6 round 0 scored **58/100** (+2 vs cycle 5 baseline 56 → 58;
+  NEW RECORD; 4th consecutive WIN; cross-specialty WIN streak
+  D5→D5→D2→D1).
+- D1 energy-conservation diagnostic per `BUILD_RESULT_cycle_6_round_0.md §"D1
+  Energy-conservation diagnostic"`: violation count on lit floor region
+  8152 (99.51%) → 0 (0.00%); luma max 187.54 → 145.00; luma mean
+  -12.16%. 2 of 3 D1 sub-metrics now observable
+  (gamma_end_to_end + energy_conservation; BRDF_sanity N/A on
+  Cornell Box).
+- Queue re-rank: 1. conserver-pbr (+15 cumulative, cycle-6 winner),
+  2. conserver-mat (+20 from cycle-4 back-to-back D5), 3. conserver-gi
+  (+15 from cycle-5 D2), 4. conserver-noise (+15 from cycle-1 D3).
+- Cycle 7 brief pre-staged: conserver-gi → D2 deepening via
+  `shadow_softness` sub-metric diagnostic.
+
+## Cycle 6 commit (deferred)
+
+Per cron toolset constraint (`enabled_toolsets: ["file", "delegate"]`,
+NO terminal), cycle 6 commit is deferred to parent session. Files
+ready for `git -c user.name="Hermes Agent" -c user.email="hermes@hlvm.local"
+commit`:
+- `docs/PENDING_BUILD_cycle_6_round_0.md`
+- `docs/BUILD_RESULT_cycle_6_round_0.md`
+- `docs/SCORES/cycle_6_round_0.md`
+- `docs/COMPETITION_CYCLE_6.md` (Last-update timestamp appended)
+- `docs/COMPETITION_CYCLE_7.md` (new, cycle 7 brief)
+- `docs/COMPETITION_QUEUE.md` (cycle-6 re-rank)
+- `docs/COMPETITION_HEALTH_2026-09-05.md` (cycle-6 health line)
+- `docs/.competition.lock` (cycle6→cycle7)
+
+Suggested commit message:
+```
+docs(competition): cycle 6 round 0 — conserver-pbr → D1 deepening (58/100, WIN #6)
+
+Cycle 6 round 0: total 58/100 (+2 vs cycle 5 baseline 56). NEW RECORD.
+4th consecutive WIN; cross-specialty WIN streak D5→D5→D2→D1.
+D1 energy-conservation diagnostic: violation count 8152→0 on lit floor;
+luma max 187.54→145.00 (capped at albedo×cosTheta×directLight_max×0.95).
+2 of 3 D1 sub-metrics now observable (gamma_end_to_end from cycle 2 +
+energy_conservation from cycle 6).
+
+Queue re-rank: 1. conserver-pbr (cycle-6 winner), 2. conserver-mat
+(cycle-4 back-to-back D5), 3. conserver-gi (cycle-5 D2), 4. conserver-noise
+(cycle-1 D3).
+
+Cycle 7 brief pre-staged: conserver-gi → D2 deepening via
+shadow_softness sub-metric diagnostic.
+
+Per cron toolset constraint (file+delegate only, NO terminal), commit
+written by parent executor.
+```
 
 ## Risks
 

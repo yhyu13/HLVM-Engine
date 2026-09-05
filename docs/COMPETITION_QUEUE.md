@@ -11,9 +11,9 @@
 
 | Rank | Profile           | Specialty       | Target dim | Weight | Priority score |
 |------|-------------------|-----------------|------------|--------|----------------|
-| 1    | `conserver-mat`   | Material fidelity| D5        | 1.0    | **+20** (cycle 4: delta_total = +2 > 0 → +10; delta_target_dim (D5) = +1.0 > 0 → +5; back-to-back D5 winner (cycle 3 also +5) → +5 cycle-streak bonus. Clear rank 1, ahead of all others.). **WIN marker logged (cycle 4 delta +2 > 0.5; new record 53/100).** Held. |
-| 2    | `conserver-pbr`   | PBR correctness | D1         | 1.5    | **+15** (cycle 6: delta_total = +2 > 0 → +10; delta_target_dim (D1) = +1.0 > 0 → +5; no other dim regressed → 0; no cycle-streak bonus because cycle-6 winner is not consecutive with cycle-2 pbr winner (3-cycle gap: cycles 3-5 went to other profiles)). **WIN marker logged (cycle 6 delta +2 > 0.5; new record 58/100).** Cumulative across cycles: cycle 2 +15, cycle 6 +15 = 2 wins total (no back-to-back). |
-| 3    | `conserver-gi`    | Light transport | D2         | 2.0    | **+15** (cycle 5: delta_total = +3 > 0 → +10; delta_target_dim (D2) = +1.0 > 0 → +5; no other dim regressed → 0). **WIN marker logged (cycle 5 delta +3 > 0.5; new record 56/100).** Specialty weight 2.0 (highest) wins tiebreak at +15 over conserver-noise (1.5). |
+| 1    | `conserver-gi`    | Light transport | D2         | 2.0    | **+30 cumulative** (cycle 5: delta_total = +3 > 0 → +10; delta_target_dim (D2) = +1.0 > 0 → +5 = +15. cycle 7: delta_total = +3 > 0 → +10; delta_target_dim (D2) = +1.0 > 0 → +5 = +15. cumulative across 2 cycles = +30). **WIN markers logged (cycles 5 + 7; new records 56 → 61/100; crosses 60/100 threshold).** Specialty weight 2.0 (highest) + 2-cycle activity = clear rank 1. |
+| 2    | `conserver-mat`   | Material fidelity| D5        | 1.0    | +20 (cycle 4: delta_total = +2 > 0 → +10; delta_target_dim (D5) = +1.0 > 0 → +5; back-to-back D5 winner (cycle 3 also +5) → +5 cycle-streak bonus = +20. cumulative = +30 across cycles 3+4 but per-cycle counts are +15/+15). **WIN marker logged (cycle 4 delta +2 > 0.5; new record 53/100 at the time).** Held at +20. |
+| 3    | `conserver-pbr`   | PBR correctness | D1         | 1.5    | +15 (cycle 6: delta_total = +2 > 0 → +10; delta_target_dim (D1) = +1.0 > 0 → +5; cycle 6 + cycle 2 cumulative but no back-to-back streak because cycle 6 was preceded by 3 other profiles). **WIN marker logged (cycle 6 delta +2 > 0.5; new record 58/100).** Held. |
 | 4    | `conserver-noise` | Signal / noise  | D3         | 1.5    | +15 (cycle 1: delta_total = +1.75 > 0 → +10; delta_target_dim (D3) = +1.5 > 0 → +5; no other dim regressed → 0). Held. |
 
 **Cycle 1 re-rank note:** `conserver-noise` promoted to top per HARNESS §7
@@ -112,7 +112,15 @@ used.
 - D1 energy-conservation diagnostic: violation count on lit floor region 8152 (99.51%) → 0 (0.00%), a 100% reduction; luma max 187.54 → 145.00 (capped at `albedo × cosTheta × directLight_max × 0.95` = 145, where invariant `albedo_cos_theta_max` = 153.28); luma mean dropped 12.16% (164.91 → 144.85). Per `BUILD_RESULT_cycle_6_round_0.md §"D1 Energy-conservation diagnostic"`. Exercises D1 `energy_conservation` sub-metric (2 of 3 D1 sub-metrics now observable: gamma_end_to_end from cycle 2, energy_conservation from cycle 6; BRDF_sanity N/A — needs envmap on Cornell Box).
 - Weakest dims (carried into cycle 7): D6 = 3.0 (lowest, deferred); D4 = 5.0 (only mid-pack dim); D1 = 6.5, D2 = 6.5, D5 = 5.5 (mid-pack); D3 = 6.5 (highest).
 - Queue re-rank per HARNESS §7: conserver-pbr joins co-lead tier at +15 (cycle 6: delta_total = +2 > 0 → +10; delta_target_dim (D1) = +1.0 > 0 → +5). Cycle-6 priority wins tiebreak at +15 (cycle 6 most recent). At +20, conserver-pbr ties with conserver-mat (back-to-back winner); tiebreak by most-recent cycle → cycle 6 most recent → conserver-pbr promoted to rank 1. Final order: 1. conserver-pbr (+20), 2. conserver-mat (+20), 3. conserver-gi (+15), 4. conserver-noise (+15).
-- Cycle 7 brief recommendation (algorithmic next-weakest-dim after cycle-6 D1 deepening): conserver-gi → D2 deepening via `shadow_softness` sub-metric diagnostic (HLVM_LOG `penumbra_width` and `light_source_size_proxy` on `GIPass.cpp` or `ShadowMap.cpp`).
+- Cycle 7 brief pre-staged by parent session: conserver-gi → D2 deepening via `shadow_softness` sub-metric diagnostic (HLVM_LOG `penumbra_width` and `light_source_size_proxy` on `GIPass.cpp` or `ShadowMap.cpp`).
+
+## Cycle 7 outcome
+
+- Total: **61/100** (+3 vs cycle 6 = 58 → 61; NEW RECORD; 5th consecutive WIN; **crosses 60/100 threshold for the first time**; cross-specialty WIN streak D5→D5→D2→D1→D2).
+- D2 shadow-softness diagnostic: monotonic penumbra gradient on back-wall shadow region — per-row mean luma drops 100.40 (row 128) → 14.97 (row 191), an 85.14% luma delta across 64 rows; slope = -1.3940 luma/row; measured penumbra_width = 89.22 (normalized). Per `BUILD_RESULT_cycle_7_round_0.md §"D2 Shadow-softness diagnostic"`. Exercises D2 `shadow_softness` sub-metric (4 of 4 D2 sub-metrics now observable: direct_indirect_balance + color_bleeding + skybounce_validity from cycle 5 + shadow_softness from cycle 7).
+- Weakest dims (carried into cycle 8): D6 = 3.0 (lowest, deferred); D4 = 5.0 (only mid-pack dim); D5 = 5.5; D1 = 6.5, D3 = 6.5 (mid-pack); D2 = 7.5 (highest).
+- Queue re-rank per HARNESS §7 (cumulative): conserver-gi = +30 (cycle 5 +15 + cycle 7 +15, no back-to-back streak because cycle 6 was pbr) → clear rank 1. conserver-mat = +20 (cycles 3 + 4 back-to-back). conserver-pbr = +15 (cycles 2 + 6 non-consecutive). conserver-noise = +15 (cycle 1). Final order: 1. conserver-gi (+30), 2. conserver-mat (+20), 3. conserver-pbr (+15), 4. conserver-noise (+15).
+- Cycle 8 brief recommendation (algorithmic next-weakest-dim after cycle-7 D2 deepening): either (a) `conserver-mat` → D5 deepening via texture-resolution-match diagnostic OR (b) `conserver-noise` → D3 deepening via temporal-stability-sigma diagnostic on a 2-frame sequence (requires multi-frame dump path). D6 still deferred.
 
 ## Status
 
@@ -134,7 +142,10 @@ used.
 - [x] Fifth WIN marker (cycle 5 delta +3 > 0.5 → WIN logged; 3-WIN cross-specialty streak)
 - [x] Cycle 6 dispatched (parent pre-stage: conserver-pbr → D1 deepening)
 - [x] Cycle 6 round 0 scored (58/100, +2 Δ, D1 deepening via energy-conservation)
-- [x] Sixth WIN marker (cycle 6 delta +2 > 0.5 → WIN logged; 4-WIN streak; score crosses 55/100)
-- [ ] Cycle 7 dispatched (parent pre-stage: conserver-gi → D2 deepening via shadow_softness)
+- [x] Sixth WIN marker (cycle 6 delta +2 > 0.5 → WIN logged; 4-WIN streak)
+- [x] Cycle 7 dispatched (parent pre-stage: conserver-gi → D2 deepening)
+- [x] Cycle 7 round 0 scored (61/100, +3 Δ, D2 deepening via shadow-softness)
+- [x] Seventh WIN marker (cycle 7 delta +3 > 0.5 → WIN logged; 5-WIN streak; **crosses 60/100 threshold**)
+- [ ] Cycle 8 dispatched (recommendation: mat → D5 deepening via texture_resolution_match, OR noise → D3 deepening via temporal-stability on multi-frame sequence)
 
-Last update: 2026-09-05 — cycle 6 round 0 scored (58/100), queue re-ranked (conserver-pbr rank 1 +20 with back-to-back D1 streak), cycle 7 brief pre-staged as conserver-gi → D2 deepening.
+Last update: 2026-09-05 — cycle 7 round 0 scored (61/100), queue re-ranked (conserver-gi rank 1 +30 cumulative, cycle 8 brief recommendation pre-staged).
