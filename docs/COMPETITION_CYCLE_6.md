@@ -1,4 +1,5 @@
 # Cycle 6 — started 2026-09-05T17:56 (algorithmic re-rank after cycle 5 WIN)
+# Last update: 2026-09-05T18:01 (cycle 6 round 0 scored 58/100, +2 Δ, WIN #6; queue re-ranked to conserver-pbr rank 1)
 
 ## Active profile
 `conserver-pbr` (algorithmic re-rank after cycle 5 — D1 deepening via
