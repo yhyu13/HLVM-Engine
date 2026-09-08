@@ -1220,3 +1220,37 @@ All 3 commits are in `docs/` and `docs/agents/` (taste-score loop).
 3. **Specialty weight matters for tiebreaks** — conserver-gi (weight 2.0) edges conserver-mat (1.0) when both have a similar priority score, because each cycle's +15 priority is higher-leverage for the rubric-weighted Δ.
 4. **Synthetic-build plateau is around 65-70/100** — cycle 7 hit 61/100; further progress requires either real binary renders (unlocks D6 temporal) or a deeper behavioral patch (cycle 8 Option B candidate).
 5. **Crossing 60/100 is psychologically meaningful** — even on synthetic frames, this is the "looks like real lighting" threshold per the rubric anchor mapping. Future scoring should target 70+ as the next major milestone.
+
+---
+
+## 2026-09-07 16:12 — Round 7 ("repeat" — one-line collapse)
+
+3 new commits, all Phase 4d taste-score (49 → 51 → 53 → 56 → 58 → **61**/100, crossed 60 threshold). None touch P0. P0 drafts still frozen (4.5 days, mtime 2026-09-03 00:28). Round 5 KEEP still binds. Gate unchanged.
+
+---
+
+## Checkpoint — Round 5: P2 re-anchor + baseline re-verify (2026-09-07)
+
+| ME | AI |
+|----|----|
+| "brain storm 100 tasks ..." (round 5, +2 days) | P0 pool empty since round 4; the remaining literal task was the never-anchored P2 band. |
+| | Baseline re-verified after 5 cron commits (docs/scripts only, zero engine code): Common 15/15, Runtime 45/45, true exit codes via blocking shell. |
+| | P2 band anchored: 4 items actually DONE (scene-graph dirty flags, profiler UI, shader permutations, Doxygen), 7 PARTIAL, 24 confirmed NEW. No P0 emerged. |
+| | Critic: no blocking issues; 1 factual nit fixed (P2-97 has 1 call site, not 2). |
+
+### Lessons
+
+1. **"全部 NEW" 的盖章几乎总是错的。** P1 段如此（12 项实为 DONE），P2 段也如此
+   （4 项 DONE）。批量拍状态不如不拍。
+2. **P0 空了就是空了。** 不制造工作。诚实报告"无 P0 可执行"比硬造任务更符合
+   循环精神——下一轮的输入是用户对 P1 方向的选择。
+
+### TODO
+
+- [ ] 等用户拍板 P1 方向（影子/GI 集成/资产管线/可观测性）或提交工作区
+
+---
+
+## 2026-09-08 13:00 — Round 8 ("repeat" — zero-signal collapse)
+
+0 commits since round 7 (~21h). P0 drafts still frozen 5d. Gate unchanged.

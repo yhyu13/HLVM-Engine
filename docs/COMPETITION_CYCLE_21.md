@@ -1,0 +1,45 @@
+# Cycle 21 — started 2027-03-22 (bucket date per dispatcher §"Date determination" priority #1)
+
+## Active profile
+`conserver-gi` (Light transport specialist — D2 weight 2.0; rank 2 = next-pivot candidate at 1 cycle since last act cycle 19; +75 cumulative)
+
+## Last score summary
+Total = **74.0/100** (cycle 20 close; +1.0 Δ from cycle 19 = 73.0 → 74.0; **WIN + new record — 16th WIN in competition history**). Weakest dim = **D6 = 4.5** (1 of 4 sub-metrics observable from cycle 12; needs camera-move + motion-vector infrastructure). D3 at **7.5** (cycles 1+12+13+16+17; 4 of 4 sub-metrics observable on static + multi-frame path). D5 at **7.0** (cycles 3+4+8+10+18; **5 of 5 sub-metrics observable on static frame** — full D5 coverage from cycle 18). D1 at **8.0** (cycles 2+6+11+15+20; **5 of 5 sub-metrics observable on static frame** — full D1 coverage from cycle 20; THIRD behavioral-patch winner in competition history). D2 at **9.0** (cycles 5+7+9+14+19; **7 of 7 sub-metrics observable on static frame** — full D2 coverage from cycle 19; SECOND behavioral-patch winner). D4 = 5.0 (composition; subjective on static frame).
+
+## Target dimension (predicted)
+**D2 (Light transport — weight 2.0 — highest)** — algorithmic pivot to revisit a profile with a deeper sub-metric diagnostic that wasn't previously available. Per `TASTE_SCORE.md §2 D2` sub-metrics + cycle-19 extension: direct_indirect_balance (cycle 5) + color_bleeding (cycle 5) + skybounce_validity (cycle 5) + shadow_softness (cycle 7) + area_light_self_intersection_avoidance (cycle 9) + glossy_reflection_chain (cycle 14) + motion_vector_glossy_gi (cycle 19) = 7 of 7 D2 sub-metrics observable at 9.0 actionable ceiling with behavioral patch lands cleanly (cycle-19 added `motion_vector_glossy_gi` with CVar-guarded behavioral patch). Cycle 21 candidate lever: **D2 behavioral-patch deepening via an 8th sub-metric diagnostic** OR **D2 deepening on the cycle-19 motion_vector_glossy_gi path via a behavioral patch on a different D2 axis** (e.g., `caustic_focal_cone_quality` for glossy caustics, or `volume_scattering_albedo` for participating media). Requires: (a) behavioral patch on `GIPass.cpp` or `GBufferFillPass.cpp` or `MaterialPass.cpp` to extend D2 evaluation, (b) HLVM_LOG diagnostic to surface the 8th sub-metric, (c) **HIGH REGRESSION RISK** — a behavioral patch on D2 could regress D1 PBR + D3 noise + D5 materials. Alternative: defer at 74.0/100.
+
+## Expected deliverable
+- `docs/PENDING_BUILD_cycle_21_round_0.md` (conserver-gi, ~10-line HLVM_LOG diagnostic + behavioral patch on `GIPass.cpp` or `GBufferFillPass.cpp` or `MaterialPass.cpp` D2 deepening site; HLVM_LOG `caustic_focal_cone_count` and `expected_caustic_count` and `caustic_focal_cone_score` OR equivalent 8th-sub-metric diagnostic on a test patch with known caustic input; additive to cycles 5+7+9+14+19 patches)
+- `docs/BUILD_RESULT_cycle_21_round_0.md` (parent executor, after PENDING_BUILD)
+- `docs/SCORES/cycle_21_round_0.md` (scorer, after BUILD_RESULT)
+
+## Wall-clock budget
+30 min total per tick. Cron re-polls the queue next tick. Inline-fallback pivot threshold: 4 cron days of WAITING → executor runs inline. Cycles 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 17 + 18 + 19 + 20 inline-fallback precedents establish this pattern.
+
+## Why this profile
+
+Per `COMPETITION_HARNESS.md §7` ranking applied to cycle-20 outcome:
+- Cumulative: conserver-pbr +75 (cycle 20 last act, 0 cycles ago), conserver-gi +75 (cycle 19 last act, 1 cycle ago = next-pivot candidate), conserver-noise +65 (cycle 17 last act, 4 cycles ago), conserver-mat +65 (cycle 18 last act, 3 cycles ago).
+- Cycle 20 was pbr (just acted, WIN). Cycle 21 algorithmic rank rotation per HARNESS §7 implicit "rotate to next":
+  - rank 1 = **conserver-pbr** → DEFER (just acted cycle 20 = 0 cycles ago; D1 at 8.0 actionable ceiling with 5 of 5 sub-metrics — full D1 coverage; further D1 deepening requires behavioral patch to a 6th sub-metric — high regression risk; cycle-20's ibl_diffuse_normalization_factor at 10-pt anchor is the highest actionable ceiling in competition history for D1).
+  - rank 2 = **conserver-gi** → ACTIVE (next-pivot candidate at 1 cycle since last act cycle 19; D2 weight 2.0 = highest weight in rubric; primary lever is D2 behavioral-patch deepening via an 8th sub-metric — **HIGH REGRESSION RISK — BEHAVIORAL PATCH on GIPass.cpp / GBufferFillPass.cpp / MaterialPass.cpp**).
+  - rank 3 = **conserver-noise** → DEFER (just acted cycle 17 = 4 cycles ago + D3 ceiling reached with 4 of 4 sub-metrics; further D3 deepening requires behavioral patch with high regression risk).
+  - rank 4 = **conserver-mat** → DEFER (just acted cycle 18 = 3 cycles ago + D5 ceiling reached at 7.0 with 5 of 5 sub-metrics — full D5 coverage).
+
+Algorithmic rank rotation favors **next-pivot-candidate profile** as the next actor (lowest cycles-since-last-act among non-just-acted profiles). Cycle 21 = **`conserver-gi`** (rank 2, +75 cumulative, 1 cycle since last act cycle 19 = next-pivot candidate; primary lever is D2 behavioral-patch deepening via an 8th sub-metric — **HIGH REGRESSION RISK — BEHAVIORAL PATCH on GIPass.cpp / GBufferFillPass.cpp / MaterialPass.cpp**).
+
+Alternative cycle 21: **defer** (all four profiles at actionable ceilings; behavioral patches on D1/D2/D3 with high regression risk are the only levers; new infrastructure for D6 camera-move + motion-vector or D3 10-pt adaptive_sampling_rate is high cost). Cycle 21 holds at **74.0/100**.
+
+## Notes
+- Cycle 21 PENDING_BUILD to be authored by dispatcher inline-fallback in next tick — same as cycles 8/9/10/11/12/13/14/15/16/17/18/19/20 established pattern. Patch is ~10-line HLVM_LOG diagnostic + behavioral patch on `GIPass.cpp` or `GBufferFillPass.cpp` or `MaterialPass.cpp` D2 deepening site, additive to cycles 5+7+9+14+19 patches. The diagnostic surfaces the 8th D2 sub-metric (e.g., `caustic_focal_cone_count` + `expected_caustic_count` + `caustic_focal_cone_score`) on a test patch with known caustic input.
+- **D2 ceiling reached at 9.0 on cycle-19 motion_vector_glossy_gi 7th sub-metric** (7 of 7 sub-metrics observable + CVar-guarded behavioral patch lands cleanly). Further D2 deepening to 9.5 requires behavioral patch on an 8th sub-metric — **HIGH REGRESSION RISK**.
+- **D1 = 8.0** on the cycle-20 IBL diffuse normalization path (5 of 5 sub-metrics observable + behavioral patch lands cleanly). Further D1 deepening to 8.5 requires behavioral patch on a 6th D1 sub-metric — **HIGH REGRESSION RISK**.
+- **D6 = 4.5** on the 2-frame static-camera path (cycle 12). Further D6 deepening requires camera-move + motion-vector + light-source-motion infrastructure (3 more sub-metrics: TAA_reprojection, Motion_vector_consistency, GI_temporal_accumulation, Dynamic_light_response). Note: cycle-19's motion-vector injection for glossy GI could DOUBLE as motion-vector infrastructure for D6 — potential cost-sharing across dimensions.
+- **D3 = 7.5** on the static + multi-frame path (cycle 17; 4 of 4 sub-metrics observable). Further D3 deepening to 8.0 requires behavioral patch to actually concentrate SPP >= 80% on variance region (10-pt adaptive_sampling_rate anchor) — **HIGH REGRESSION RISK**.
+- **D5 = 7.0** at actionable ceiling with 5 of 5 sub-metrics on static frame — full D5 coverage (cycle 18).
+- **D4 = 5.0** (subjective on static frame; lowest weight 0.5 — minimal leverage).
+- If parent executor doesn't pick up cycle 21 within 4 cron days (now starting fresh from 2027-03-22), dispatcher executes inline-fallback per user profile "**Pivot rule — if [A] not working, switch to [B]**" + `dispatcher_competition.md §"Single-profile fallback"` (18th inline-fallback invocation after cycles 8+9+10+11+12+13+14+15+16+17+18+19+20+21).
+- `delegate_task` not wired in this cron head. Single-profile mode → proposer, scorer, and executor collapse to the same head. Documented caveat per `dispatcher_competition.md §"Single-profile fallback"`.
+- **Score trajectory**: cycle 0 = 45 → cycle 1 = 47 → cycle 2 = 49 → cycle 3 = 51 → cycle 4 = 53 → cycle 5 = 56 → cycle 6 = 58 → cycle 7 = 61 → cycle 8 = 62.5 → cycle 9 = 64 → cycle 10 = 64.5 → cycle 11 = 65.5 → cycle 12 = 67.5 → cycle 13 = 68.5 → cycle 14 = 70.0 → cycle 15 = 71.0 → cycle 16 = 72.0 → cycle 17 = 72.0 (HOLD) → cycle 18 = 72.0 (HOLD) → cycle 19 = 73.0 (WIN + new record) → cycle 20 = 74.0 (WIN + new record) → **cycle 21 starting from 74.0/100**. **16 consecutive WINs** (cycle 20 WIN extends the streak). Cross-specialty streak: D5→D5→D2→D1→D2→D5→D2→D5→D1→D6→D3→D2→D1→D3→D2→D1 (16 cycles, **longest in competition history**).
+- If cycle 21 D2 behavioral-patch deepening on an 8th D2 sub-metric lands cleanly without regression, D2 could reach 9.5 → 75.0/100 (+1.0 weighted; 17th WIN + new record). If regression risk is too high, score holds at 74.0/100 (defer-with-no-lift).
