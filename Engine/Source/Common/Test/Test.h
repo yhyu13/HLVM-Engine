@@ -139,7 +139,16 @@ std::function<void()> _make_test_wrapper(const FString& name, Func test_function
 			if constexpr (std::is_same_v<decltype(test_function()), bool>)
 			{
 				const bool ret = test_function();
-				// If the function returned false OR any HLVM_TEST_EXPECT failed, mark failure.
+				// If the function returned false OR any HLVM_TEST_EXPECT failed,
+				// log AND increment g_test_failure_count_total so the suite
+				// actually fails. Previously a `return false` only logged but did
+				// not increment the total, so a black-output TestPathTraceGI could
+				// pass ctest while the renderer was broken (v236 sky-bounce redux).
+				if (!ret)
+				{
+					++::hlvm_private::g_test_failure_count;
+					++::hlvm_private::g_test_failure_count_total;
+				}
 				if (!ret || hlvm_private::g_test_failure_count > 0)
 				{
 					HLVM_LOG(LogTemp, critical, TXT("Test {} (#{}) FAILED: {} expect-failures, return={}"),
@@ -149,6 +158,11 @@ std::function<void()> _make_test_wrapper(const FString& name, Func test_function
 			else if constexpr (std::is_same_v<decltype(test_function()), int>)
 			{
 				int ret = test_function();
+				if (ret != 0)
+				{
+					++::hlvm_private::g_test_failure_count;
+					++::hlvm_private::g_test_failure_count_total;
+				}
 				if (ret != 0 || hlvm_private::g_test_failure_count > 0)
 				{
 					HLVM_LOG(LogTemp, critical, TXT("Test {} (#{}) FAILED: {} expect-failures, return={}"),
@@ -442,6 +456,12 @@ int main(int ac, char* av[])
 				HLVM_PROFILER_EXEC(FProfilerCPU::OnFrameEnd());
 				HLVM_PROFILER_EXEC(FProfilerCPU::Dispose());
 			});
+
+		// P0-04 discovery banner: print how many tests this binary registered
+		// before running any — a 0 here means the static AutoRegister objects
+		// were stripped/never linked and the suite would silently pass.
+		HLVM_LOG(LogTemp, info, TXT("=== {} test(s) registered in this binary ==="),
+			hlvm_private::recorded_test_functions.size());
 
 		// Run all registered test functions
 		for (auto& test_function : hlvm_private::recorded_test_functions)

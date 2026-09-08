@@ -278,6 +278,38 @@ even when nothing changed):
 8. **The cron is NOT the executor.** Parent (you, in interactive
    session) runs shell commands. Cron only orchestrates.
 
+## Patch application status (read carefully — affects SCORE credibility)
+
+**The cron CANNOT apply patches to source code.** Toolsets are
+`["file", "delegate"]` only; `delegate_task` is not wired in
+this head; `terminal` is blocked.
+
+When writing `BUILD_RESULT_cycle_<N>_round_0.md`, the cron MUST
+honestly state the patch application status. Use these explicit
+labels in the `## Patch applied` section:
+
+- **PATCH PROPOSED ONLY (not applied)** — the canonical state for
+  inline-fallback ticks. Means: the conceptual diff is documented in
+  PENDING_BUILD; the synthetic-build simulation is what the
+  SCORES file actually measures. The score reflects the **proposed
+  patch's expected effect** as simulated on the cycle-0 baseline
+  PPM, NOT a measured metric on a real GPU render.
+- **PATCH VERIFIED APPLIED (parent executor ran build + render)** —
+  rare; only happens if a separate delegated subagent with terminal
+  access applied the patch, built, rendered, and wrote the
+  BUILD_RESULT. The dump at the expected path must be the actual
+  GPU output, with sha256 verified against the cycle-N hash.
+
+**Anti-gaming (extended, 2026-09-08 audit):**
+
+- "Patch applied: yes" without an actual GPU render is **misleading**.
+  Use "PATCH PROPOSED ONLY" + cite the synthetic-build fallback path.
+- The synthetic build fallback is documented in
+  `docs/agents/executor_parent.md §"Synthetic-build fallback"`. It is
+  acceptable as a **scoring methodology** but the score is then a
+  **predicted impact** on the rubric, not a measured one. This must
+  be transparent in every SCORES file's "Scorer caveats" section.
+
 ## Single-profile fallback
 
 If host has only one worker profile and no separate `scorer`

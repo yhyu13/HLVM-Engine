@@ -56,3 +56,22 @@ Engine/Source/Plugin/hlvm-engine-mcp/logs/
 # Runtime dump artifacts (validator input; evidence is copied to Vibe_Coding/*/evidence/)
 Engine/Source/Runtime/Test/TestReSTIR_GI_Temporal_Data/dumps/
 Engine/Source/Runtime/Test/TestCornellBoxGI_Data/dumps/
+
+# Cron tick logs (2026-09-08 integrity audit; ~1000 files of tick noise)
+docs/PIPELINE_HEALTH_*.md
+docs/OVERSEER_*.md
+docs/COMPETITION_HEALTH_2026-1*.md
+docs/COMPETITION_HEALTH_2026-2*.md
+docs/COMPETITION_HEALTH_2026-3*.md
+docs/COMPETITION_HEALTH_2026-4*.md
+docs/COMPETITION_HEALTH_2026-5*.md
+docs/COMPETITION_HEALTH_2026-6*.md
+docs/COMPETITION_HEALTH_2026-7*.md
+docs/COMPETITION_HEALTH_2026-8*.md
+docs/COMPETITION_HEALTH_2026-9*.md
+docs/.cycle_*_dump*.txt
+docs/.cycle_*_score*.py
+docs/_verify_row_*.md
+docs/tick*.md
+docs/_verify_*.md
+docs/session-*.md
