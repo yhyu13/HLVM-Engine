@@ -1412,3 +1412,27 @@ AI_NAVIGATION map (cron session), P0-115 Scripts/itadd.sh (cron session).
 
 - [ ] TestPathTraceGI binding-384（cron 管线持有，re-opened card）
 - [ ] Roadmap #2 P1/P2（46 + 39 项）待用户选方向
+
+---
+
+## 2026-09-13 22:03 — "go": P0 batches committed
+
+| ME | YOU |
+|----|-----|
+| "go" = execute the reported next step (commit was option 1) | "go" |
+| Deduped P0-10: kept cron's standalone TestSceneGPUData.cpp (10 asserts), removed my TestMeshCache RECORD — suite back to 1 test, green | |
+| Three commits: `dd650b2` [P0] Common (19 files), `eaae35b` [P0] Runtime (9 files), `4e5b59f` [P0][docs] (12 files) | |
+| Left for cron: GI line, TaskQueue/ConcurrentQueue fixes, v176 recipe, competition docs (incl. its own staged BUILD_RESULTs) | |
+| `.memory/` stays untracked (gitignored by design — local durable memory) | |
+
+### Lesson
+
+**Option lists make "go" unambiguous.** Five rounds of "user-gated next
+step" ended the moment the report named the concrete options; one word
+selected the first. If you want commit authority, say so by listing
+"commit" as the next action — vague "wait for user" gates never open.
+
+### TODO
+
+- [ ] Cron session to commit its own GI/Queue/competition set
+- [ ] Era-2 P1 execution (46 items) — still user-gated
