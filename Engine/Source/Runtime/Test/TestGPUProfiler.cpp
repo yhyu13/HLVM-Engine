@@ -36,7 +36,7 @@ RECORD(TestGPUProfilerQueryPool, true)
 
     // Timings should be empty (no device)
     const auto& Timings = Profiler.GetTimings();
-    HLVM_ENSURE(Timings.empty());
+    HLVM_TEST_EXPECT_TRUE(Timings.empty());
 
     Profiler.Shutdown();
     HLVM_LOG(LogTest, info, TXT("FGPUProfiler query pool test passed"));
@@ -50,10 +50,10 @@ RECORD(TestGPUProfilerEMA, true)
 
     // Verify GetTotalFrameTime returns 0 when empty
     float Total = Profiler.GetTotalFrameTime();
-    HLVM_ENSURE(Total == 0.0f);
+    HLVM_TEST_EXPECT_EQ(Total, 0.0f);
 
     // Verify timings map is empty initially
-    HLVM_ENSURE(Profiler.GetTimings().empty());
+    HLVM_TEST_EXPECT_TRUE(Profiler.GetTimings().empty());
 
     Profiler.Shutdown();
     HLVM_LOG(LogTest, info, TXT("FGPUProfiler EMA test passed"));
@@ -65,7 +65,7 @@ RECORD(TestGPUProfilerEnabledToggle, true)
     Profiler.Initialize(nullptr);
 
     // Default should be enabled
-    HLVM_ENSURE(Profiler.IsEnabled());
+    HLVM_TEST_EXPECT_TRUE(Profiler.IsEnabled());
 
     // Disable and verify BeginFrame is a no-op
     Profiler.SetEnabled(false);

@@ -59,6 +59,19 @@ void FDescriptorHandle::Reset()
 FDescriptorTableManager::FDescriptorTableManager(nvrhi::IDevice* Device, nvrhi::IBindingLayout* Layout)
     : m_Device(Device)
 {
+    // P0-11: remember the growth cap. NVRHI's Vulkan backend asserts when
+    // resizeDescriptorTable exceeds the bindless layout's maxCapacity
+    // (vulkan-resource-bindings.cpp:702), so the auto-resize in
+    // CreateDescriptor must never propose more than this.
+    if (const nvrhi::BindlessLayoutDesc* BindlessDesc = Layout->getBindlessDesc())
+    {
+        m_MaxCapacity = BindlessDesc->maxCapacity;
+    }
+    else
+    {
+        m_MaxCapacity = std::numeric_limits<uint32_t>::max();
+    }
+
     m_DescriptorTable = m_Device->createDescriptorTable(Layout);
 
     uint32_t Capacity = m_DescriptorTable->getCapacity();
@@ -126,8 +139,15 @@ FDescriptorHandle::FDescriptorIndex FDescriptorTableManager::CreateDescriptor(nv
 
     if (Index < 0)
     {
-        // No free slot, resize the table
+        // No free slot, resize the table — but never past the bindless layout's
+        // maxCapacity (NVRHI Vulkan aborts on that). When the cap is reached
+        // the table is genuinely full: honor the documented -1 failure return.
         uint32_t NewCapacity = std::max(64u, Capacity * 2);
+        NewCapacity = std::min(NewCapacity, m_MaxCapacity);
+        if (NewCapacity <= Capacity)
+        {
+            return -1;
+        }
         ResizeTable(NewCapacity);
         // Allocate from the end
         Index = static_cast<FDescriptorHandle::FDescriptorIndex>(NewCapacity - 1);
@@ -180,18 +200,21 @@ void FDescriptorTableManager::ReleaseDescriptor(FDescriptorHandle::FDescriptorIn
     size_t VecIndex = static_cast<size_t>(Index);
     nvrhi::BindingSetItem& Descriptor = m_Descriptors[VecIndex];
 
+    // Remove from the index map FIRST: the lookup key is the resource
+    // identity, so this must happen before resourceHandle is nulled below
+    // (pre-fix order left the entry behind and HasDescriptor kept returning
+    // true for released descriptors).
+    const auto IndexMapEntry = m_DescriptorIndexMap.find(Descriptor);
+    if (IndexMapEntry != m_DescriptorIndexMap.end())
+    {
+        m_DescriptorIndexMap.erase(IndexMapEntry);
+    }
+
     // Release the resource
     if (Descriptor.resourceHandle)
     {
         Descriptor.resourceHandle->Release();
         Descriptor.resourceHandle = nullptr;
-    }
-
-    // Remove from index map to prevent reuse
-    const auto IndexMapEntry = m_DescriptorIndexMap.find(Descriptor);
-    if (IndexMapEntry != m_DescriptorIndexMap.end())
-    {
-        m_DescriptorIndexMap.erase(IndexMapEntry);
     }
 
     // Mark slot as empty (None takes uint32_t)

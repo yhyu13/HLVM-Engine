@@ -159,6 +159,10 @@ private:
 
     nvrhi::DeviceHandle m_Device;
     nvrhi::DescriptorTableHandle m_DescriptorTable;
+    // Upper bound for table growth: the bindless layout's maxCapacity. NVRHI's
+    // Vulkan backend aborts on resizeDescriptorTable past this cap, so
+    // CreateDescriptor clamps to it and returns -1 when truly full.
+    uint32_t m_MaxCapacity = 0;
 
     mutable std::mutex m_Mutex;  // Protects all shared state
     std::vector<nvrhi::BindingSetItem> m_Descriptors;

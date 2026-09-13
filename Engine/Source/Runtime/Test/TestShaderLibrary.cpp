@@ -18,7 +18,7 @@ DECLARE_LOG_CATEGORY(LogTest)
 RECORD(TestShaderLibrary_EmptyCache, true)
 {
     FShaderLibrary::Get().Clear();
-    HLVM_ENSURE(FShaderLibrary::Get().GetCacheSize() == 0);
+    HLVM_TEST_EXPECT_EQ(FShaderLibrary::Get().GetCacheSize(), 0);
     HLVM_LOG(LogTest, info, TXT("TestShaderLibrary_EmptyCache passed"));
 }
 
@@ -31,8 +31,8 @@ RECORD(TestShaderLibrary_NullDevice, true)
         FPath(TXT("/fake/path.sblob")),
         nvrhi::ShaderType::Compute);
 
-    HLVM_ENSURE(Shader == nullptr);
-    HLVM_ENSURE(FShaderLibrary::Get().GetCacheSize() == 0);
+    HLVM_TEST_EXPECT_EQ(Shader, nullptr);
+    HLVM_TEST_EXPECT_EQ(FShaderLibrary::Get().GetCacheSize(), 0);
     HLVM_LOG(LogTest, info, TXT("TestShaderLibrary_NullDevice passed"));
 }
 
@@ -47,7 +47,7 @@ RECORD(TestShaderLibrary_InvalidPath, true)
         FPath(TXT("/nonexistent/shader.sblob")),
         nvrhi::ShaderType::Compute);
 
-    HLVM_ENSURE(Shader == nullptr);
+    HLVM_TEST_EXPECT_EQ(Shader, nullptr);
     HLVM_LOG(LogTest, info, TXT("TestShaderLibrary_InvalidPath passed"));
 }
 
@@ -57,7 +57,7 @@ RECORD(TestShaderLibrary_PollNoChange, true)
 
     // Poll on non-cached file should return false
     bool Changed = FShaderLibrary::Get().PollFile(FPath(TXT("/fake/path.sblob")));
-    HLVM_ENSURE(!Changed);
+    HLVM_TEST_EXPECT_TRUE(!Changed);
 
     HLVM_LOG(LogTest, info, TXT("TestShaderLibrary_PollNoChange passed"));
 }
@@ -100,13 +100,13 @@ RECORD(TestShaderLibrary_RealBlobLoad, true)
         TXT("BlitVS.sblob"));
 
     // Even without a device, we can verify the file exists
-    HLVM_ENSURE(FPath::Exists(BlobPath));
+    HLVM_TEST_EXPECT_TRUE(FPath::Exists(BlobPath));
 
     // With nullptr device, LoadShader returns nullptr but should NOT cache the blob
     // because it bails early
     nvrhi::ShaderHandle Shader = FShaderLibrary::Get().LoadShader(
         nullptr, BlobPath, nvrhi::ShaderType::Vertex);
-    HLVM_ENSURE(Shader == nullptr);
+    HLVM_TEST_EXPECT_EQ(Shader, nullptr);
 
     HLVM_LOG(LogTest, info, TXT("TestShaderLibrary_RealBlobLoad passed"));
 }
