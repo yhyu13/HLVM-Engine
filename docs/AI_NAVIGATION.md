@@ -2,6 +2,30 @@
 
 **Read this first.** 5-minute orientation for any AI agent (or human) entering this repo.
 Dated 2026-09-01 — Phase 2 of the four-phase autonomous run.
+Extended 2026-09-09 (P0-114): added the docs/memory map below.
+
+## Docs & memory map (what is where, what is current)
+
+| What | Where | Status |
+|---|---|---|
+| Goal, roadmap era 1 (2026-09-01) | `docs/GOAL_2026-09-01.md` | complete |
+| Roadmap #1: 100 rendering features | `docs/FEATURE_ROADMAP_2026-09-01.md` | statuses stale — see refreshes |
+| Roadmap #1 P1 re-anchor | `docs/ROADMAP_REFRESH_2026-09-03.md` | current (12 items were mislabeled) |
+| Roadmap #1 P2 re-anchor | `docs/ROADMAP_P2_REFRESH_2026-09-07.md` | current |
+| Roadmap #1 P0 exec evidence | `docs/P0_EXEC_2026-09-03.md` | done |
+| Full-suite baseline + races fixed | `docs/P0_R2_BASELINE_2026-09-03.md` | done (60/60 green) |
+| Queue UAF fix (ConcurrentQueue) | `docs/P0_R3_QUEUE_FIX_2026-09-04.md` | done |
+| Harness exit-code root cause | `docs/P0_R4_MOPUP_2026-09-04.md` | done (was the measurement tool) |
+| Goal, roadmap era 2 (2026-09-09) | `docs/GOAL_2026-09-09.md` | active |
+| Roadmap #2: 100 infra/tooling tasks | `docs/FEATURE_ROADMAP_2026-09-09.md` | P0 in exec |
+| Roadmap #2 P0 plan | `docs/P0_PLAN_2026-09-09.md` | current |
+| Agent run history (ME/YOU) | `JOURNEY.md` (repo root) | appended per round |
+| Durable facts/gotchas | `.memory/project/patterns.md` | appended per round |
+| Pipeline working dir (cron) | `docs/BUILD_RESULT_*`, `OVERSEER_*`, `COMPETITION_*` | noise — ignore for navigation |
+
+**Stale:** `docs/P0_CRITIQUE_2026-09-09.md` reviews a superseded P0 draft
+(P0-A01..A15) — the live P0 set is P0-101..115 in the roadmap #2 doc.
+
 
 ## What this is
 
