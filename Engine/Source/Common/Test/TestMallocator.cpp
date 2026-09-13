@@ -114,6 +114,9 @@ RECORD(malloc_test, true)
 			delete[] (ptr);
 			free_list.pop();
 		}
+		// P0-15: release this thread's mimalloc TLS state on exit — skipping
+		// this makes MIMALLOC_VERIFY=1 report abandoned thread caches as leaks.
+		mi::Mallocator::instance().thread_done();
 	};
 
 	auto test_single_thread = [&]() {
@@ -132,7 +135,14 @@ RECORD(malloc_test, true)
 		timer.Reset();
 		for (size_t i = 0; i < MAX_THREADS; ++i)
 		{
-			threads.emplace_back(allocate_and_deallocate, i);
+			// P0-15: worker threads must release their mimalloc TLS heap via
+			// thread_done() before exit — skipping it leaks the per-thread heap
+			// (AGENTS.md gotcha: thread reuse after a missed thread_done can
+			// segfault).
+			threads.emplace_back([&, i]() {
+				allocate_and_deallocate(i);
+				mi::Mallocator::instance().thread_done();
+			});
 		}
 
 		for (auto& thread : threads)

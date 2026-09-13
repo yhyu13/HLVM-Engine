@@ -376,3 +376,95 @@ RECORD_INT(boost_serialization_test)
 	delete bs3;
 	return 0;
 }
+
+// =============================================================================
+// P0-104: JSON round-trip through the BitSerializer facade.
+// P0-105: XML round-trip through boost text archives (libboost_serialization
+// is already linked by the boost test above; pugixml-archive is NOT installed
+// in this vcpkg baseline — see docs/P0_PLAN_2026-09-09.md).
+// =============================================================================
+
+#include "Utility/Serialization/JsonFacade.h"
+
+#include <boost/archive/xml_iarchive.hpp>
+#include <boost/archive/xml_oarchive.hpp>
+
+#include <vector>
+
+struct FJsonTestPayload
+{
+	int32_t Level = 0;
+	std::string Name;
+	std::vector<int32_t> Values;
+
+	template <class Archive>
+	void Serialize(Archive& archive)
+	{
+		archive << BitSerializer::KeyValue("level", Level)
+			<< BitSerializer::KeyValue("name", Name)
+			<< BitSerializer::KeyValue("values", Values);
+	}
+};
+
+struct FXmlTestPayload
+{
+	int32_t Level = 0;
+	std::string Name;
+
+	template <class Archive>
+	void serialize(Archive& ar, const unsigned int /*Version*/)
+	{
+		ar & BOOST_SERIALIZATION_NVP(Level) & BOOST_SERIALIZATION_NVP(Name);
+	}
+};
+
+RECORD(json_facade_round_trip_test, true)
+{
+	FJsonTestPayload Original;
+	Original.Level = 7;
+	Original.Name = "payload-alpha";
+	Original.Values = { 1, 2, 3 };
+
+	const FString Path = TXT("./hlvm_json_facade_test.json");
+	HLVM_TEST_EXPECT(FJson::Save(Original, Path));
+
+	FJsonTestPayload Loaded;
+	HLVM_TEST_EXPECT(FJson::Load(Loaded, Path));
+	HLVM_TEST_EXPECT_EQ(Loaded.Level, 7);
+	HLVM_TEST_EXPECT_EQ(Loaded.Name, std::string("payload-alpha"));
+	HLVM_TEST_EXPECT_EQ(Loaded.Values.size(), size_t{ 3 });
+	HLVM_TEST_EXPECT_EQ(Loaded.Values[2], 3);
+
+	// Loading a missing file must fail gracefully (false), not crash.
+	FJsonTestPayload Dummy;
+	HLVM_TEST_EXPECT(!FJson::Load(Dummy, TXT("./hlvm_json_facade_missing.json")));
+
+	std::remove(CHARSTR(Path.c_str()));
+}
+
+RECORD(xml_boost_round_trip_test, true)
+{
+	FXmlTestPayload Original;
+	Original.Level = 9;
+	Original.Name = "payload-xml";
+
+	const std::string Path = "./hlvm_xml_boost_test.xml";
+	{
+		std::ofstream Stream(Path, std::ios::trunc);
+		HLVM_TEST_EXPECT(Stream.is_open());
+		boost::archive::xml_oarchive oa(Stream);
+		oa << BOOST_SERIALIZATION_NVP(Original);
+	}
+
+	FXmlTestPayload Loaded;
+	{
+		std::ifstream Stream(Path);
+		HLVM_TEST_EXPECT(Stream.is_open());
+		boost::archive::xml_iarchive ia(Stream);
+		ia >> BOOST_SERIALIZATION_NVP(Loaded);
+	}
+	HLVM_TEST_EXPECT_EQ(Loaded.Level, 9);
+	HLVM_TEST_EXPECT_EQ(Loaded.Name, std::string("payload-xml"));
+
+	std::remove(Path.c_str());
+}

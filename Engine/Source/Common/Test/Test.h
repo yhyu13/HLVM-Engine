@@ -10,11 +10,14 @@
 #include "Core/Mallocator/PMR.h"
 #include "Platform/GenericPlatformCrashDump.h"
 #include "Platform/GenericPlatformFile.h"
+#include "Platform/FileSystem/Path.h"
+#include "Utility/CVar/CVar.h"
 
 #include "Utility/ScopedTimer.h"
 #include "Utility/Profiler/ProfilerCPU.h"
 
 #include <iostream>
+#include <string>
 #include <vector>
 #include <functional>
 #include <chrono>
@@ -22,6 +25,16 @@
 namespace hlvm_private
 {
 	HLVM_INLINE_VAR std::vector<std::function<void()>> recorded_test_functions{};
+	// P0-102: parallel name registry — recorded_test_functions stores only the
+	// wrapped callables; --list-tests and --filter need the names too.
+	// INVARIANT: pushed in lockstep with recorded_test_functions (same ctor).
+	HLVM_INLINE_VAR std::vector<FString> recorded_test_names{};
+	// P0-101: substring filter; empty = run every test.
+	HLVM_INLINE_VAR std::string g_test_filter{};
+	// P0-101: how many tests were skipped by the filter this run.
+	HLVM_INLINE_VAR uint32_t g_test_filtered_out = 0;
+	// P0-112: CLI repeat override; 0 = use each test's own TestContext::repeat.
+	HLVM_INLINE_VAR uint32_t g_test_repeat_override = 0;
 	// Test failure counter — incremented by HLVM_TEST_EXPECT* macros.
 	// Reset per test, aggregated for the final summary.
 	HLVM_INLINE_VAR uint32_t g_test_failure_count = 0;
@@ -118,13 +131,25 @@ template <typename Func>
 std::function<void()> _make_test_wrapper(const FString& name, Func test_function, const TestContext& ctx)
 {
 	return [name, test_function, ctx]() {
+		// P0-101: name filter — substring match on the narrow name; a
+		// non-matching test is skipped entirely (before the enabled check).
+		if (!hlvm_private::g_test_filter.empty()
+			&& std::string(name.ToCharCStr()).find(hlvm_private::g_test_filter) == std::string::npos)
+		{
+			++hlvm_private::g_test_filtered_out;
+			return;
+		}
 		if (!ctx.bEnabled)
 		{
 			HLVM_LOG(LogTemp, info, TXT("Skipping test {} due to it is disabled"), *name);
 			return;
 		}
 
-		for (uint32_t _i = 0u; _i < ctx.repeat; ++_i)
+		// P0-112: CLI repeat override wins over the per-test baked value.
+		const uint32_t Repeats = hlvm_private::g_test_repeat_override
+			? hlvm_private::g_test_repeat_override
+			: ctx.repeat;
+		for (uint32_t _i = 0u; _i < Repeats; ++_i)
 		{
 			FTimer Timer{ true };
 			// Seed the random number generator
@@ -190,6 +215,7 @@ std::function<void()> _make_test_wrapper(const FString& name, Func test_function
 		AutoRegister()                                                                                                                       \
 		{                                                                                                                                    \
 			hlvm_private::recorded_test_functions.push_back(_make_test_wrapper(#test_function, test_##test_function, _AutoRegisterContext)); \
+			hlvm_private::recorded_test_names.push_back(FString(#test_function)); \
 		}                                                                                                                                    \
 	};                                                                                                                                       \
 	static AutoRegister _AutoRegister
@@ -330,6 +356,8 @@ int main(int ac, char* av[])
 		GExecutableDirectory = ExecutablePath.has_parent_path() ? ExecutablePath.parent_path() : GExecutablePath;
 #ifdef HLVM_ROOT
 		GProjectRoot = TCHARSTR(LITERAL(HLVM_ROOT));
+		// P0-110: make ${PROJECT_ROOT} substitutions live for every FPath.
+		FPath::RegisterPathValue(TXT("PROJECT_ROOT"), GProjectRoot);
 #else
 		const char* hlvmRootEnv = std::getenv("HLVM_ROOT");
 		if (hlvmRootEnv != nullptr)
@@ -374,7 +402,15 @@ int main(int ac, char* av[])
 	try
 	{
 		po::options_description desc("Allowed options");
-		desc.add_options()("help", "produce help message")("v-lvl", po::value<int>()->implicit_value(-1), "enable verbosity override to specify level")("gperf", po::value<int>()->implicit_value(0), "enable gerpftools profiling by cpu sample (linux only!)")("no-cpu-profile", po::value<int>()->implicit_value(0), "disable cpu profiling (tracy)");
+		desc.add_options()("help", "produce help message")("v-lvl", po::value<int>()->implicit_value(-1), "enable verbosity override to specify level")("gperf", po::value<int>()->implicit_value(0), "enable gerpftools profiling by cpu sample (linux only!)")("no-cpu-profile", po::value<int>()->implicit_value(0), "disable cpu profiling (tracy)")
+			// P0-102: machine-parseable test inventory.
+			("list-tests", "print registered test names, one per line, then exit")
+			// P0-101: substring filter on test names.
+			("filter", po::value<std::string>(), "run only tests whose name contains this substring")
+			// P0-112: override every test's repeat count.
+			("repeat", po::value<uint32_t>(), "override the repeat count of every test")
+			// P0-111: headless config audit — dump every registered CVar.
+			("dump-cvars", "print all registered CVars (name = value [modified]), then exit");
 
 		po::store(po::command_line_parser(ac, av).options(desc).run(), GVariableMap);
 		po::notify(GVariableMap);
@@ -386,6 +422,47 @@ int main(int ac, char* av[])
 		{
 			cout << "Usage: options_description [options]\n";
 			cout << desc;
+			return 0;
+		}
+		/**
+		 * P0-102: list registered test names and exit before any device/log
+		 * setup — the inventory must be available even on machines where
+		 * device init would fail.
+		 */
+		if (GVariableMap.count("list-tests"))
+		{
+			for (const FString& TestName : hlvm_private::recorded_test_names)
+			{
+				cout << TestName.ToCharCStr() << "\n";
+			}
+			return 0;
+		}
+		/**
+		 * P0-101 / P0-112: wire CLI knobs into the wrapper-visible globals.
+		 */
+		if (GVariableMap.count("filter"))
+		{
+			hlvm_private::g_test_filter = GVariableMap["filter"].as<std::string>();
+			cout << "options: filter = '" << hlvm_private::g_test_filter << "'\n";
+		}
+		if (GVariableMap.count("repeat"))
+		{
+			hlvm_private::g_test_repeat_override = GVariableMap["repeat"].as<uint32_t>();
+			cout << "options: repeat override = " << hlvm_private::g_test_repeat_override << "\n";
+		}
+		/**
+		 * P0-111: dump every registered CVar and exit.
+		 */
+		if (GVariableMap.count("dump-cvars"))
+		{
+			const TArray<ICVar*> AllCVars = CVarManager::Get().GetAllCVars();
+			for (const ICVar* CVar : AllCVars)
+			{
+				cout << CVar->GetName().ToCharCStr() << " = "
+					<< CVar->GetValueAsString().ToCharCStr()
+					<< (CVar->IsModified() ? " [modified]" : "") << "\n";
+			}
+			cout << AllCVars.size() << " cvar(s) registered" << "\n";
 			return 0;
 		}
 		/**
@@ -467,6 +544,13 @@ int main(int ac, char* av[])
 		for (auto& test_function : hlvm_private::recorded_test_functions)
 		{
 			test_function();
+		}
+
+		// P0-101: report how many tests the filter skipped.
+		if (hlvm_private::g_test_filtered_out > 0)
+		{
+			HLVM_LOG(LogTemp, info, TXT("=== {} test(s) skipped by --filter='{}' ==="),
+				hlvm_private::g_test_filtered_out, FString(hlvm_private::g_test_filter));
 		}
 	}
 

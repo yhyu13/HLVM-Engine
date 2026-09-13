@@ -16,11 +16,13 @@
 	#pragma clang diagnostic ignored "-Wunused-private-field"
 #endif
 
-#if !HLVM_BUILD_RELEASE
-	#define _HLVM_DEADLOCK_TIMER 1 // Debug break on potential dead lock
-#else
-	#define _HLVM_DEADLOCK_TIMER 0
-#endif // !HLVM_BUILD_RELEASE
+// P0-108: the deadlock watchdog is enabled in ALL configs, not just Debug.
+// The round-5 hang spun past the 300s harness timeout because Release compiled
+// the watchdog out entirely. The expiry path is std::abort (Lock.cpp), which
+// is noexcept-safe and lands in the crash-dump machinery. Cost: one timer
+// read per lock acquisition, only reachable on the already-contended slow
+// path — the fast paths never touch it.
+#define _HLVM_DEADLOCK_TIMER 1 // abort on potential dead lock (10s spin)
 
 #define _HLVM_LOCK_NOEXCEPT noexcept(!_HLVM_DEADLOCK_TIMER)
 

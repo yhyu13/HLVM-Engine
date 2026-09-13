@@ -4,13 +4,29 @@
 
 #include "Core/Parallel/Lock.h"
 #include "Core/Assert.h"
+#include "Core/Log.h"
 #include "Utility/Timer.h"
 
+#include <cstdlib>
 #include <emmintrin.h>
 
 #if _HLVM_DEADLOCK_TIMER
 	#define INIT_DEADLOCK_TIMER() FTimer _timer
-	#define ASSERT_DEADLOCK_TIMER() HLVM_ENSURE_F(_timer.Mark() < 10., TXT("Dead lock after 10s"))
+	// P0-108: a spin past the deadline is an unrecoverable hang. The previous
+	// behavior (HLVM_ENSURE_F → throw) never surfaced in the round-5 hang —
+	// the exception was swallowed and the thread spun on for minutes. Aborting
+	// here makes the hang land in the crash-dump machinery (per-session dump +
+	// stack, see GenericPlatformCrashDump), which is exactly what a dead lock
+	// needs: a diagnosable corpse.
+	#define ASSERT_DEADLOCK_TIMER()                                                          \
+		do                                                                                   \
+		{                                                                                    \
+			if (_timer.Mark() >= 10.)                                                        \
+			{                                                                                \
+				HLVM_LOG(LogCrashDump, critical, TXT("Dead lock after 10s — aborting now")); \
+				std::abort();                                                                \
+			}                                                                                \
+		} while (0)
 #else
 	#define INIT_DEADLOCK_TIMER() void(0)
 	#define ASSERT_DEADLOCK_TIMER() void(0)

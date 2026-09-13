@@ -156,3 +156,33 @@ RECORD(test_name, true)
 	// After all copies go out of scope, ref-count must drop back to 1.
 	HLVM_TEST_EXPECT_EQ(name.RefCount(), size_t{1});
 }
+
+/*
+	P0-103: Trim / Split / Join — whitespace trim set, delimiter split with
+	optional empty-segment erasure, and the FString-vector Join overload.
+	Split-then-join must round-trip the original string.
+*/
+RECORD(string_trim_split_join_test, true)
+{
+	// Trim family
+	HLVM_TEST_EXPECT_EQ(FString(TXT("  hello \t\n")).Trim(), FString(TXT("hello")));
+	HLVM_TEST_EXPECT_EQ(FString(TXT("no-trim")).Trim(), FString(TXT("no-trim")));
+	HLVM_TEST_EXPECT_EQ(FString(TXT("   ")).Trim(), FString());
+	HLVM_TEST_EXPECT_EQ(FString(TXT("\tleft")).TrimStart(), FString(TXT("left")));
+	HLVM_TEST_EXPECT_EQ(FString(TXT("right ")).TrimEnd(), FString(TXT("right")));
+
+	// Split + Join round-trip
+	const FString Original = TXT("a,bb,,ccc");
+	const std::vector<FString> Parts = Original.Split(TXT(','));
+	HLVM_TEST_EXPECT_EQ(Parts.size(), size_t{ 3 });
+	HLVM_TEST_EXPECT_EQ(FString::Join(Parts, TXT(',')), FString(TXT("a,bb,ccc")));
+
+	const std::vector<FString> PartsKeep = Original.Split(TXT(','), false);
+	HLVM_TEST_EXPECT_EQ(PartsKeep.size(), size_t{ 4 });
+	HLVM_TEST_EXPECT_EQ(FString::Join(PartsKeep, TXT(',')), Original);
+
+	// No delimiter present
+	const std::vector<FString> Single = FString(TXT("solo")).Split(TXT(','));
+	HLVM_TEST_EXPECT_EQ(Single.size(), size_t{ 1 });
+	HLVM_TEST_EXPECT_EQ(Single[0], FString(TXT("solo")));
+}

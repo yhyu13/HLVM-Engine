@@ -144,7 +144,11 @@ void test_concurrent() {
             for (void* p : local) {
                 (void)alloc.Free(p);
             }
-            
+
+            // P0-15: release this thread's MiMalloc2 TLS state on exit so the
+            // MIMALLOC_VERIFY=1 leak check sees no abandoned thread cache.
+            mi::Mallocator::instance().thread_done();
+
             success_count++;
         });
     }

@@ -8,6 +8,7 @@
 #include "Template/ReferenceTemplate.tpp"
 
 #include <string>
+#include <vector>
 #include <fmt/xchar.h>
 #include <fmt/format.h>
 
@@ -161,6 +162,87 @@ public:
 			return true;
 		}
 		return false;
+	}
+
+	// P0-103: whitespace trim set. TCHAR is char8_t — feeding it to
+	// std::isspace is UB, so the set is spelled out explicitly.
+	static bool IsSpaceChar(const TCHAR c)
+	{
+		return c == TXT(' ') || c == TXT('\t') || c == TXT('\n')
+			|| c == TXT('\r') || c == TXT('\v') || c == TXT('\f');
+	}
+
+	FString TrimStart() const
+	{
+		TSIZE Begin = 0;
+		while (Begin < this->size() && IsSpaceChar((*this)[Begin]))
+		{
+			++Begin;
+		}
+		return FString(this->substr(Begin));
+	}
+
+	FString TrimEnd() const
+	{
+		TSIZE End = this->size();
+		while (End > 0 && IsSpaceChar((*this)[End - 1]))
+		{
+			--End;
+		}
+		return FString(this->substr(0, End));
+	}
+
+	FString Trim() const
+	{
+		return this->TrimStart().TrimEnd();
+	}
+
+	/**
+	 * P0-103: split on Delimiter. Empty segments are dropped unless
+	 * bEraseEmpty is false, matching the Parse() convention below.
+	 */
+	std::vector<FString> Split(const TCHAR Delimiter, const bool bEraseEmpty = true) const
+	{
+		std::vector<FString> Parts;
+		FString Current;
+		for (const TCHAR c : *this)
+		{
+			if (c == Delimiter)
+			{
+				if (!Current.empty() || !bEraseEmpty)
+				{
+					Parts.push_back(MoveTemp(Current));
+				}
+				Current.clear();
+			}
+			else
+			{
+				Current.push_back(c);
+			}
+		}
+		if (!Current.empty() || !bEraseEmpty)
+		{
+			Parts.push_back(MoveTemp(Current));
+		}
+		return Parts;
+	}
+
+	/**
+	 * P0-103: convenience overload over the templated Join above for the
+	 * common vector-of-strings + single-char separator case.
+	 */
+	static FString Join(const std::vector<FString>& Parts, const TCHAR Separator)
+	{
+		FString result;
+		for (size_t i = 0; i < Parts.size(); ++i)
+		{
+			if (i > 0)
+			{
+				result += Separator;
+			}
+			result += Parts[i];
+		}
+		return result;
 	}
 
 	template <typename... Args>

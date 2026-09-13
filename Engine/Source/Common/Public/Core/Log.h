@@ -280,3 +280,16 @@ public:
 	// The error logger
 	std::shared_ptr<spdlog::logger> ImmediateLogger;
 };
+
+/**
+ * @brief Startup log rotation: {stem}{ext} -> {stem}_1{ext}, {stem}_1 -> {stem}_2, ...
+ * Keeps at most KeepN backups; the oldest is deleted. Extracted from
+ * FSpdlogFileDevice's constructor so the rotation policy is unit-testable
+ * without spinning up an spdlog sink. Rotation is startup-only — the sink
+ * itself is append/truncate, not size-based.
+ *
+ * FPath is forward-declared: including Path.h here would cycle Log.h ->
+ * Path.h -> String.h -> ... -> Assert.h -> Log.h.
+ */
+class FPath;
+void FRotateLogs(const FPath& LogPath, TINT32 KeepN = 2);

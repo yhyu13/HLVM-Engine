@@ -156,6 +156,13 @@ public:
 	static bool					 Exists(const FPath& path);
 	static TSmallVector32<FPath> Glob(const FPath& root_dir, const FString& regex, bool recursive = false);
 
+	/**
+	 * P0-110: register a ${Name} → Value substitution applied by ResolvePath.
+	 * Substitution is per-key and supports partial matches anywhere in the
+	 * path (e.g. "${PROJECT_ROOT}/Engine" — not only full-string forms).
+	 */
+	static void RegisterPathValue(const FString& Name, const FString& Value);
+
 	static FPath GetParentPath(const FPath& path)
 	{
 		return MoveTemp(FPath(path.parent_path()));

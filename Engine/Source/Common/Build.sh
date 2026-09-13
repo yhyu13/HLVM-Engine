@@ -191,9 +191,9 @@ for config in "${buildConfigs[@]}"; do
         echo_color 34 "Rebuild cmd: ${build_cmd}"
         output_log="${CWD_DIR}/rebuild_${config}.log"
         (${build_cmd} || exit 1) | tee "${output_log}" 2>&1
-        if grep -q "error generated" "${output_log}" || grep -q "errors generated" "${output_log}"; then
+        if [ ${PIPESTATUS[0]} -ne 0 ] || grep -q "error generated" "${output_log}" || grep -q "errors generated" "${output_log}"; then
             echo_color 31 "Rebuilding Config ${config} failed, checkout ${output_log}, rebuild command ${build_cmd}"
-            bash -c "code ${output_log}" &
+            exit 1
         fi
     fi
     if [ ${RunClean} -eq 1 ]; then
@@ -203,9 +203,9 @@ for config in "${buildConfigs[@]}"; do
         echo_color 34 "Clean cmd: ${build_cmd}"
         output_log="${CWD_DIR}/clean_${config}.log"
         (${build_cmd} || exit 1) | tee "${output_log}" 2>&1
-        if grep -q "error generated" "${output_log}" || grep -q "errors generated" "${output_log}"; then
+        if [ ${PIPESTATUS[0]} -ne 0 ] || grep -q "error generated" "${output_log}" || grep -q "errors generated" "${output_log}"; then
             echo_color 31 "Cleaning Config ${config} failed, checkout ${output_log}, clean command ${build_cmd}"
-            bash -c "code ${output_log}" &
+            exit 1
         fi
     fi
 
@@ -214,9 +214,10 @@ for config in "${buildConfigs[@]}"; do
     echo_color 34 "Build cmd: ${build_cmd}"
     output_log="${CWD_DIR}/build_${config}.log"
     (${build_cmd} || exit 1) | tee "${output_log}" 2>&1
-    if grep -q "error generated" "${output_log}" || grep -q "errors generated" "${output_log}"; then
+    # P0-113: PIPESTATUS[0] is the build's status; the pipeline's is tee's.
+    if [ ${PIPESTATUS[0]} -ne 0 ] || grep -q "error generated" "${output_log}" || grep -q "errors generated" "${output_log}"; then
         echo_color 31 "Building Config ${config} failed, checkout ${output_log}, build command ${build_cmd}"
-        bash -c "code ${output_log}" &
+        exit 1
     fi
 
     # 测试项目
@@ -259,6 +260,14 @@ for config in "${buildConfigs[@]}"; do
         test_cmds=()
         test_logs=()
 
+        # P0-113: a misspelled or never-built --Target used to skip every
+        # binary, leave test_logs empty, and report SUCCESS. Fail fast when
+        # the requested test binary does not exist after the build step.
+        if [ -n "${BuildTarget}" ] && [ ! -x "${CMAKE_BIN_DIR}/${BuildTarget}" ]; then
+            echo_color 31 "ERROR: test target '${BuildTarget}' not found in ${CMAKE_BIN_DIR} (build failed or wrong name)"
+            exit 1
+        fi
+
         # scan test dir and parallel execute ctest in each subprocess
         for binary in ${CMAKE_BIN_DIR}/Test*; do
           # Check if file is a binary executable (skip directories and non-executable files)
@@ -300,6 +309,10 @@ for config in "${buildConfigs[@]}"; do
         # Wait all tests finish
         wait
 
+        if [ ${#test_logs[@]} -eq 0 ] && [ -n "${BuildTarget}" ]; then
+            echo_color 31 "ERROR: no test ran for target '${BuildTarget}' (nothing matched)"
+            exit 1
+        fi
         test_all_success=1
         for i in "${!test_logs[@]}"; do
             test_cmd=${test_cmds[$i]}
@@ -309,7 +322,6 @@ for config in "${buildConfigs[@]}"; do
             # If test log does not contain "100% tests passed, 0 tests failed ", output error log
             if ! grep -q "100% tests passed, 0 tests failed" "${test_log}"; then
                 echo_color 31 "Testing Config ${config} Target ${test_target} failed, checkout ${test_log}, test command ${test_cmd}"
-                bash -c "code ${test_log}" &
                 test_all_success=0
             fi
         done

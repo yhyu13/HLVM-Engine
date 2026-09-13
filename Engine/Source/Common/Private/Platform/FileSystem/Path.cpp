@@ -31,18 +31,40 @@ TSmallVector32<FPath> FPath::Glob(const FPath& root_dir, const FString& regex, b
 
 void FPath::ResolvePath()
 {
-	if (std::regex_match(this->ToCharCStr(), PathReplacePattern))
-		HLVM_UNLIKELY
+	// P0-110: per-key, partial substitution. The old implementation matched
+	// only FULL-string ${X} paths and blindly replaced every ${...} with each
+	// registered value in turn — the last map entry won regardless of the key.
+	if (PathReplaceProtocol.empty())
+	{
+		return;
+	}
+	const std::string Raw = this->ToCharCStr();
+	if (Raw.find("${") == std::string::npos)
+	{
+		return;
+	}
+	std::string result = Raw;
+	for (auto const& [Key, Value] : PathReplaceProtocol)
+	{
+		const std::string Pattern = std::string("${") + Key + "}";
+		size_t Pos = 0;
+		while ((Pos = result.find(Pattern, Pos)) != std::string::npos)
 		{
-			HLVM_ASSERT_F(PathReplaceProtocol.size() > 0, TXT("PathReplaceProtocol is empty"));
-			std::string result = this->ToCharCStr();
-			for (auto const& replacement : PathReplaceProtocol)
-			{
-				result = std::regex_replace(result, PathReplacePattern, replacement.second);
-			}
-			HLVM_LOG(LogFPath, trace, TXT("Path {} is resolved to {}"), *(*this), TO_TCHAR_CSTR(result.c_str()));
-			this->assign(MoveTemp(result));
+			result.replace(Pos, Pattern.size(), Value);
+			Pos += Value.size();
 		}
+	}
+	if (result != Raw)
+	{
+		HLVM_LOG(LogFPath, trace, TXT("Path {} is resolved to {}"), *(*this), TO_TCHAR_CSTR(result.c_str()));
+		this->assign(MoveTemp(result));
+	}
+}
+
+void FPath::RegisterPathValue(const FString& Name, const FString& Value)
+{
+	// P0-110: register a ${Name} → Value substitution applied by ResolvePath.
+	PathReplaceProtocol[Name.ToCharCStr()] = Value.ToCharCStr();
 }
 
 FPathHash FPath::CalculateHash() const noexcept
