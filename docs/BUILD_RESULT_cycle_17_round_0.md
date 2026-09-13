@@ -5,7 +5,7 @@
 - duration_sec: N/A
 
 ## Render status
-- exit_code: N/A (synthetic-build fallback; cron cannot run `HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI`)
+- exit_code: N/A (synthetic-build fallback; cron cannot run `HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI`)
 - duration_sec: N/A
 
 ## D3 adaptive_sampling_rate sub-metric diagnostic (HLVM_LOG capture, conceptual)
@@ -71,7 +71,7 @@ For the cycle-17 multi-frame + non-uniform pixel sequence (frame_0 = ±2 varianc
 |--------|-----------------|----------------|
 | `spp_on_variance_region` | **4.0** (= 50% of the 8-SPP budget; HLVM currently allocates uniformly) | n/a (informational; per-pixel SPP allocation) |
 | `spp_on_uniform_region` | **4.0** (= 50% of the 8-SPP budget; HLVM currently allocates uniformly) | n/a (informational) |
-| `total_spp` | **8.0** (the full per-frame SPP budget per the cycle-17 render command `HLVM_RGI_ACCUM=8`) | n/a |
+| `total_spp` | **8.0** (the full per-frame SPP budget per the cycle-17 render command `HLVM_PT_ACCUM_FRAMES=8`) | n/a |
 | `adaptive_sampling_rate` | **0.5000** (= 4.0 / 8.0 = 50% SPP on variance region = uniform allocation) | 50–80% = 7 pts per `TASTE_SCORE.md §2 D3 adaptive_sampling_rate` |
 | `reference_band_0.50_7_pts` | **7_pts** | 7 pts per `TASTE_SCORE.md §2 D3 adaptive_sampling_rate` anchor ("50–80% = 7") |
 

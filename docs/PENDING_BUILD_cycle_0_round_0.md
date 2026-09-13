@@ -38,7 +38,7 @@ above 1.0 get clamped to 1.0 instead of left at their actual value.
 ./Build.sh --Config=Debug --Target=TestPathTraceGI --Test
 
 ## Render command
-cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI
+cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI
 
 ## Expected dump path
 Binary/Debug/dumps/cycle_0_round_0/TestPathTraceGI.exr

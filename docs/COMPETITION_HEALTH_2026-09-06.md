@@ -17,7 +17,7 @@ Per `docs/agents/dispatcher_competition.md §3` (per-tick routing):
 ## Gate to next dispatch (UNCHANGED)
 
 1. `docs/reference_renders/cornell_box_reference.exr` MUST be committed by parent session.
-2. Terminal MUST be unblocked for parent-executor subagent (`./Build.sh --Config=Debug --Target=TestPathTraceGI --Test` + `cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI`).
+2. Terminal MUST be unblocked for parent-executor subagent (`./Build.sh --Config=Debug --Target=TestPathTraceGI --Test` + `cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI`).
 3. `docs/SCORES/` and `docs/COMPETITION_CHANGES/` output directories MUST exist on disk.
 4. `delegate_task` should be wired into this cron head, OR single-profile fallback (conservers collapse to prompt-text variants) accepted.
 

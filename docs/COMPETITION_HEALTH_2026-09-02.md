@@ -20,7 +20,7 @@ Every shell invocation in this tick was rejected by tirith (security scan
 rejected `ls`, `date`, even basic `ls -la`). The competition's build /
 render / dump-capture pipeline (`./Build.sh --Config=Debug
 --Target=TestPathTraceGI --Test` →
-`cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI`)
+`cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI`)
 is unverifiable without `terminal`. Per dispatcher hard rule §7 the tick
 must abort cleanly.
 

@@ -28,7 +28,7 @@ Per `docs/agents/dispatcher_competition.md §3` (per-tick routing):
 
 ## Gate to next dispatch (UNCHANGED)
 
-1. Parent executor session MUST pick up `docs/PENDING_BUILD_cycle_8_round_0.md` and either (a) apply the 6-line diff on `PBRMaterial.cpp` or `TextureCache.cpp` + run `./Build.sh --Config=Debug --Target=TestPathTraceGI --Test` + `cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI` (real path) OR (b) execute the synthetic-build fallback per PENDING_BUILD §"Notes for parent executor" (read `Binary/Debug/dumps/cycle_7_round_0/TestPathTraceGI.ppm`, apply the conceptual mip-selection diagnostic effect on the floor region, write synthetic dump to `Binary/Debug/dumps/cycle_8_round_0/TestPathTraceGI.ppm`, write `docs/BUILD_RESULT_cycle_8_round_0.md`). Either path unblocks the scorer on the next cron tick.
+1. Parent executor session MUST pick up `docs/PENDING_BUILD_cycle_8_round_0.md` and either (a) apply the 6-line diff on `PBRMaterial.cpp` or `TextureCache.cpp` + run `./Build.sh --Config=Debug --Target=TestPathTraceGI --Test` + `cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI` (real path) OR (b) execute the synthetic-build fallback per PENDING_BUILD §"Notes for parent executor" (read `Binary/Debug/dumps/cycle_7_round_0/TestPathTraceGI.ppm`, apply the conceptual mip-selection diagnostic effect on the floor region, write synthetic dump to `Binary/Debug/dumps/cycle_8_round_0/TestPathTraceGI.ppm`, write `docs/BUILD_RESULT_cycle_8_round_0.md`). Either path unblocks the scorer on the next cron tick.
 2. (Optional) `docs/COMPETITION_CHANGES/` and `docs/BUILD_RESULTS/` directories may be created via `mkdir -p` for forward-compat with the plural-dir convention.
 
 ## Tick records — appended this tick

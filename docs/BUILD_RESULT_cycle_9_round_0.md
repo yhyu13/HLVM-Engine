@@ -5,7 +5,7 @@
 - duration_sec: N/A
 
 ## Render status
-- exit_code: N/A (synthetic-build fallback; cron cannot run `HLVM_DUMP_RGI=1 ./TestPathTraceGI`)
+- exit_code: N/A (synthetic-build fallback; cron cannot run `HLVM_DUMP_PTGI=1 ./TestPathTraceGI`)
 - duration_sec: N/A
 
 ## D2 Area-light-self-intersection-avoidance diagnostic (HLVM_LOG capture, conceptual)

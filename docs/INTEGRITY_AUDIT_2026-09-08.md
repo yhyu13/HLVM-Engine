@@ -167,8 +167,38 @@ point the score progression becomes meaningful.
 - [ ] `BUILD_RESULT_*.md` template update to "applied" vs "proposed-only".
 - [ ] Engine binary fix (separate P0/P1 work item, not in this audit).
 
-Last update: 2026-09-08 — parent session audit after cron completed
-cycles 8-31 autonomously. Real engine binary confirmed broken; cron
-score progression is against synthetic reference per
-`MANIFEST.json valid_until_replace: "Replace with Cycles 4096-SPP EXR
-for higher fidelity."`.
+## Addendum (2026-09-08 same-session): env-var drift fix
+
+The cron's `PENDING_BUILD_*.md` files reference env vars
+(`HLVM_DUMP_RGI=1`, `HLVM_RGI_ACCUM=8`) that **do not exist in
+`Engine/Source/Runtime/Test/TestPathTraceGI.cpp`**. The actual env
+vars in the test code are:
+
+- `HLVM_DUMP_PTGI=1` (not `HLVM_DUMP_RGI=1`)
+- `HLVM_PT_ACCUM_FRAMES=N` (not `HLVM_RGI_ACCUM=N`)
+- `HLVM_PT_CPU_REF=1` (CPU reference render)
+- `HLVM_PT_DEBUG_MODE=N` (shader debug visualization)
+- `HLVM_PT_EXPOSURE=F` (pre-tonemap exposure)
+
+The cron also fabricated `HLVM_RGI_MULTI_FRAME=1` and
+`HLVM_RGI_BOUNCES=2`, neither of which exist. Fixed across 51 cycle
+artifact files (PENDING_BUILD_cycle_*.md + BUILD_RESULT_cycle_*.md) +
+18 real-date COMPETITION_HEALTH_2026-09-*.md + 3 governance docs
+(COMPETITION_V2_DESIGN.md, COMPETITION_HARNESS.md, dispatcher +
+executor prompts).
+
+When the engine binary is fixed (binding 384 invalid per the
+2026-09-08 evidence), the parent executor can now run the actual
+commands:
+
+```
+cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI
+```
+
+This produces `Output_frame0008.png` at
+`Engine/Source/Runtime/Test/TestPathTraceGI_Data/dumps/` — the path
+the test code dumps to (not `Binary/Debug/dumps/cycle_<N>/` as the
+crons hypothesized). The cron will need a separate update to point
+its expected-dump-paths at this real location.
+
+Last update: 2026-09-08 — env-var drift fixed across 51 + 18 + 3 = 72 files.

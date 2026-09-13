@@ -77,7 +77,7 @@ D1 specialist — cycles 2 + 6 were also conserver-pbr (D1 4.0 →
 
 ## Render command (parent executor runs)
 ```
-cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI
+cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI
 ```
 
 ## Expected dump path

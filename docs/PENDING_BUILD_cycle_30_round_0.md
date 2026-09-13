@@ -59,7 +59,7 @@ Cycle 29 was a DEFERRAL (first in competition history; D6 = 4.5 lowest dim; cons
 
 ## Render command (parent executor runs)
 ```
-cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI
+cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI
 ```
 
 ## Expected dump paths

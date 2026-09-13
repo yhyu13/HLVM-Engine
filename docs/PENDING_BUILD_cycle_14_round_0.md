@@ -41,7 +41,7 @@ Cycle 13 lifted D3 from 6.5 → 7.0 (noise_sigma richer 16-patch per-row diagnos
 
 ## Render command (parent executor runs)
 ```
-cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 HLVM_RGI_BOUNCES=2 ./TestPathTraceGI
+cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI
 ```
 
 ## Expected dump paths

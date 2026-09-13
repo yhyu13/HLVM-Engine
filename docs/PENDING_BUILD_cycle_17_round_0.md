@@ -53,7 +53,7 @@ Cycle 16 lifted D3 7.0 → 7.5 via non-uniform-pixel noise_sigma diagnostic (3 o
 
 ## Render command (parent executor runs)
 ```
-cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI
+cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI
 ```
 
 ## Expected dump paths

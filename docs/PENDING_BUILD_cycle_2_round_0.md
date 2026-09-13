@@ -55,7 +55,7 @@ the framebuffer write site in the path-trace output.
 
 ## Render command
 ```
-cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI
+cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI
 ```
 
 ## Expected dump path

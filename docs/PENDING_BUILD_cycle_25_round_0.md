@@ -50,7 +50,7 @@ Cycle 24 (conserver-pbr → D1 `specular_GGX_smith_correlation`) was a WIN + new
 
 ## Render command (parent executor runs)
 ```
-cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI
+cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI
 ```
 
 ## Expected dump paths

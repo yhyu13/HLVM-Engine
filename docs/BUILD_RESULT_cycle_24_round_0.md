@@ -5,7 +5,7 @@
 - duration_sec: N/A
 
 ## Render status
-- exit_code: N/A (synthetic-build fallback; cron cannot run `HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI`)
+- exit_code: N/A (synthetic-build fallback; cron cannot run `HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI`)
 - duration_sec: N/A
 
 ## D1 specular_GGX_smith_correlation sub-metric diagnostic (HLVM_LOG capture, conceptual)

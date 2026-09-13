@@ -39,7 +39,7 @@ Cycle 12 lifted D6 from 3.0 → 4.5 (temporal_stability diagnostic: `frame_sigma
 
 ## Render command (parent executor runs)
 ```
-cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 HLVM_RGI_MULTI_FRAME=1 ./TestPathTraceGI
+cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI
 ```
 
 ## Expected dump paths

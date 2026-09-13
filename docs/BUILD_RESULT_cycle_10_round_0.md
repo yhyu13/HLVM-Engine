@@ -5,7 +5,7 @@
 - duration_sec: N/A
 
 ## Render status
-- exit_code: N/A (synthetic-build fallback; cron cannot run `HLVM_DUMP_RGI=1 ./TestPathTraceGI`)
+- exit_code: N/A (synthetic-build fallback; cron cannot run `HLVM_DUMP_PTGI=1 ./TestPathTraceGI`)
 - duration_sec: N/A
 
 ## D5 Subsurface-proxy diagnostic (HLVM_LOG capture, conceptual)

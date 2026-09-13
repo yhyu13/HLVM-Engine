@@ -5,7 +5,7 @@
 - duration_sec: N/A
 
 ## Render status
-- exit_code: N/A (synthetic-build fallback; cron cannot run `HLVM_DUMP_RGI=1 HLVM_RGI_MULTI_FRAME=1 ./TestPathTraceGI`)
+- exit_code: N/A (synthetic-build fallback; cron cannot run `HLVM_DUMP_PTGI=1 ./TestPathTraceGI`)
 - duration_sec: N/A
 
 ## D3 Noise-sigma sub-metric diagnostic (HLVM_LOG capture, conceptual)

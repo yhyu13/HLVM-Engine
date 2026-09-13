@@ -41,7 +41,7 @@ v2 design avoids).
 - Build cmd (parent executor runs, NOT this cron):
   `./Build.sh --Config=Debug --Target=TestPathTraceGI --Test`
 - Render cmd (parent executor runs):
-  `cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI`
+  `cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI`
 
 ## Routing rules (state machine)
 
@@ -189,7 +189,7 @@ Steps:
    "BUILD FAILED: <last 10 lines of build log>" to BUILD_RESULT,
    and exit.
 6. Run the render command from PENDING_BUILD:
-   cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8
+   cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8
    ./TestPathTraceGI
 7. If render fails, write "RENDER FAILED: <stderr>" to
    BUILD_RESULT and exit.

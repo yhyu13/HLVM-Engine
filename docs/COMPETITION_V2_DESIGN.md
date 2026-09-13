@@ -97,7 +97,7 @@ D2 (light transport)
 ./Build.sh --Config=Debug --Target=TestPathTraceGI --Test
 
 ## Render command
-cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI
+cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI
 
 ## Expected dump path
 Binary/Debug/dumps/cycle_<N>_round_<M>/TestPathTraceGI.exr

@@ -47,7 +47,7 @@ reload). Steady-state behavior is identical to the existing code.
 ./Build.sh --Config=Debug --Target=TestPathTraceGI --Test
 
 ## Render command
-cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI
+cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI
 
 ## Expected dump path
 Binary/Debug/dumps/cycle_1_round_0/TestPathTraceGI.exr

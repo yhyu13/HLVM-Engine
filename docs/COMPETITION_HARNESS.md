@@ -140,7 +140,7 @@ D2 (light transport)
 ## Diagnosis (2-3 sentences)
 The current frame has D2 = 6/10 because the sky-bounce contribution
 on shadow-side surfaces is clamped to 0 (regression of v236 fix).
-Logs confirm: HLVM_RGI_ACCUM=8 still yields uniform gray indirect.
+Logs confirm: HLVM_PT_ACCUM_FRAMES=8 still yields uniform gray indirect.
 
 ## Change
 - File: Engine/Source/Runtime/Private/Renderer/PathTrace/GIPass.cpp:341
@@ -152,7 +152,7 @@ Logs confirm: HLVM_RGI_ACCUM=8 still yields uniform gray indirect.
 
 ## Verification
 - Build: ./Build.sh --Config=Debug --Target=TestPathTraceGI
-- Render: cd Binary/Debug && HLVM_DUMP_RGI=1 ./TestPathTraceGI
+- Render: cd Binary/Debug && HLVM_DUMP_PTGI=1 ./TestPathTraceGI
 - Dump path: Binary/Debug/dumps/cycle_<N>_round_<M>_before.exr
 - Score file (after scorer): docs/SCORES/cycle_<N>_round_<M>.md
 
@@ -290,7 +290,7 @@ D<x>
 ./Build.sh --Config=Debug --Target=TestPathTraceGI --Test
 
 ## Render command
-cd Binary/Debug && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 ./TestPathTraceGI
+cd Binary/Debug && HLVM_DUMP_PTGI=1 HLVM_PT_ACCUM_FRAMES=8 ./TestPathTraceGI
 
 ## Expected dump path
 Binary/Debug/dumps/cycle<N>_round<M>/TestPathTraceGI.exr
