@@ -5,6 +5,7 @@
 **Tests**: Required — determinism, telemetry, ECS, and safety tasks ship their test in the same slice (no feature without an L-level artifact).
 **Organization**: Grouped by slice/worktree and user story. `[P]` = different files, safe to run in a parallel worktree.
 **Status 2026-12-11**: S1 (T-001..T-005) and S2 (T-006..T-009) implemented, reviewed, and merged into `dev` at `d57ed06`; integrated Common L3 build+suite exit 0.
+**Status 2026-12-12**: S3 (T-010..T-013) implemented in `slice/s3-world` (base `dev` f22ff50) as a headless `Common/Public/World` core; L2 round-trip/diff/digest tests pass and the Common L3 suite exits 0. Pending review and merge.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -28,10 +29,10 @@ checkable artifact. Do not mark a task complete without the artifact.
 
 ## Phase 1 — Slice S3: Snapshot + observation digest (`US3`)
 
-- [ ] T-010 [P] [US3] `Runtime/Public/World/WorldSnapshot.h`: save/load entities, components, transforms, RNG state, pending loads. Test `TestSnapshotRoundTrip` (**L2**: load → identical tick hash).
-- [ ] T-011 [P] [US3] Snapshot JSON diff (human/agent-readable) naming only changed fields. Test `TestSnapshotDiff` (**L2**: one-field change → one diff entry).
-- [ ] T-012 [US3] `Runtime/Public/World/ObservationDigest.h` (AI-MISS-1): bounded summary (nearest N entities, camera frame ref, recent events) under byte budget. Test `TestObservationDigest` (**L2**: 1000+ entities → within budget, <16 ms).
-- [ ] T-013 [US3] Slice S3 evidence block.
+- [x] T-010 [P] [US3] `Runtime/Public/World/WorldSnapshot.h`: save/load entities, components, transforms, RNG state, pending loads. Test `TestSnapshotRoundTrip` (**L2**: load → identical tick hash).
+- [x] T-011 [P] [US3] Snapshot JSON diff (human/agent-readable) naming only changed fields. Test `TestSnapshotDiff` (**L2**: one-field change → one diff entry).
+- [x] T-012 [US3] `Runtime/Public/World/ObservationDigest.h` (AI-MISS-1): bounded summary (nearest N entities, camera frame ref, recent events) under byte budget. Test `TestObservationDigest` (**L2**: 1000+ entities → within budget, <16 ms).
+- [x] T-013 [US3] Slice S3 evidence block: `TestSnapshotRoundTrip` (tick hash `0x583FB3D4B10A6C37` on both runs), `TestSnapshotDiff` (one entry `entities/7/transform/location/x`), `TestObservationDigest` (1496 B / 2048 B, 0.646 ms for 1200 entities); `./Build.sh --Module=Common --Test` exit 0.
 
 ## Phase 1 — Slice S4: Replay + repro capsule (`US1`, `US2`)
 
