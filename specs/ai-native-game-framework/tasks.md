@@ -45,7 +45,7 @@ checkable artifact. Do not mark a task complete without the artifact.
 ## Phase 1 — Slice S5: Observe (`US2`)
 
 - [ ] T-019 [P] [US2] "What just happened" timeline query over recent events (AJ-24). Test `TestTimelineQuery` (**L2**: query returns ordered tail).
-- [x] T-020 [P] [US2] Anomaly detector → auto bug report with repro capsule (AJ-23). Test `TestAnomalyReport` (**L3**: injected spike → report + capsule written).
+- [ ] T-020 [P] [US2] Anomaly detector → auto bug report with repro capsule (AJ-23). Test `TestAnomalyReport` (**L3**: injected spike → report + capsule written).
 
 ## Phase 1 — Slice S6: ECS + prefab (`US5`)
 
@@ -57,15 +57,15 @@ checkable artifact. Do not mark a task complete without the artifact.
 
 ## Phase 1 — Slice S8: Render evidence (`US6`)
 
-- [x] T-024 [P] [US6] Pass-level A/B frame diff (AJ-83). Test `TestPassABDiff` (**L4**: pass dump + changed-region report; L3 + "L4 not run" if no GPU).
-- [x] T-025 [P] [US6] Render quality scorecard SSIM/PSNR/perceptual gate (AJ-82). Test `TestRenderScorecard` (**L4**).
-- [x] T-026 [P] [US6] Debug channel captures normals/depth/albedo/roughness (AJ-89). Test `TestDebugChannels` (**L4**).
-- [x] T-027 [US6] Slice S8 evidence block (explicit L4 statement).
+- [ ] T-024 [P] [US6] Pass-level A/B frame diff (AJ-83). Test `TestPassABDiff` (**L4**: pass dump + changed-region report; L3 + "L4 not run" if no GPU).
+- [ ] T-025 [P] [US6] Render quality scorecard SSIM/PSNR/perceptual gate (AJ-82). Test `TestRenderScorecard` (**L4**).
+- [ ] T-026 [P] [US6] Debug channel captures normals/depth/albedo/roughness (AJ-89). Test `TestDebugChannels` (**L4**).
+- [ ] T-027 [US6] Slice S8 evidence block (explicit L4 statement).
 
 ## Phase 1 — Cross-cutting
 
-- [x] T-028 Update `docs/AI_NAVIGATION.md` and `AGENTS.md` with the loop entry points (snapshot, verdict, capsule, capability manifest).
-- [x] T-029 Final L3 sweep: `./Build.sh --Test` and `./Build.sh --Module=Common --Test`; record exit codes.
+- [ ] T-028 Update `docs/AI_NAVIGATION.md` and `AGENTS.md` with the loop entry points (snapshot, verdict, capsule, capability manifest).
+- [ ] T-029 Final L3 sweep: `./Build.sh --Test` and `./Build.sh --Module=Common --Test`; record exit codes.
 
 ## Parallel execution map (Agent Manager worktrees)
 
