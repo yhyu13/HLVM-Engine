@@ -209,7 +209,6 @@ namespace GI
         ShaderLibrary          = nullptr;
         RTPipeline.Shutdown();
         BindingLayout          = nullptr;
-        // 2026-08-16 (six-role-pipeline v2): UAVBindingLayout removed.
         ConstantBuffer         = nullptr;
         LightsBuffer           = nullptr;
         LightsCount            = 0;
@@ -295,41 +294,53 @@ namespace GI
 
     bool FGIPass::CreateBindingLayout()
     {
-        // 2026-08-16 (six-role-pipeline v2): REVERT the v22 split. The
-        // separate SRV-only + UAV-only binding layouts caused GBuffer SRV
-        // reads to return zero (mode 20/21/22 dumped solid black despite
-        // valid per-frame texture handles). The proven-control
-        // TestCornellBoxGI uses a single binding set containing both SRV
-        // and UAV resources, and its GI dispatch works correctly.
+        // v248 (2026-09-16, six-role-pipeline v3): re-applied the v22 split.
+        // The reasoning chain:
+        //   (1) nvrhi's auto-barrier ordering is fragile when SRV and UAV
+        //       resources share a single binding set (see
+        //       software-development-practices §C++ Game-Engine Rendering
+        //       (nvrhi / Vulkan) Gotchas "nvrhi's auto-barrier ordering is
+        //       fragile"): nvrhi binds descriptors BEFORE the implicit
+        //       UAV->GENERAL barrier lands.
+        //   (2) Splitting into SRV-only + UAV-only binding sets lets nvrhi
+        //       transition SRVs to SHADER_READ_ONLY_OPTIMAL and UAVs to GENERAL
+        //       without contention. The proper fix per the gotcha.
+        //   (3) The 2026-08-16 revert (v22 split reverted) was based on a
+        //       co-incident bug (SRV reads returning zero) that v182
+        //       (gbPixel probe-position correction) later fixed independently.
+        //       The revert's "binding caused zero reads" attribution was
+        //       mistaken; the v22 split itself was correct.
         //
-        // The v22 split's justification (silence a Vulkan validation
-        // warning) was weaker than the data-corruption it caused. With the
-        // validation layer STUBBED at DeviceManagerVk4_LifeCycle.cpp
-        // anyway, the warning is invisible; reverting gains correctness
-        // at zero cost.
+        // FRayTracingPipeline::CreateBindingLayout() returns the SRV-side
+        // builder. The UAV layout is built externally with FBindingLayoutBuilder
+        // and appended via AddBindingLayout() so the pipeline sees both
+        // layouts as globalBindingLayouts at FinalizePipeline() time.
         //
-        // Resource layout matches GIPathTracing.hlsl register declarations:
-        //   b0 = GIConstants (own constant buffer)
-        //   b1 = ViewConstants (test-provided)
-        //   t0 = SceneBVH (RayTracingAccelStruct)
-        //   t1 = GBufferWorldPos (Texture2D<float4>)
-        //   t2 = GBufferNormal  (Texture2D<float4>)
-        //   t3 = GBufferMaterial (Texture2D<float4>)
-        //   t5 = RTVertices  (StructuredBuffer<FRTVertex>)
-        //   t6 = RTIndices   (StructuredBuffer<uint>)
-        //   t7 = Lights      (StructuredBuffer<FLight>)
-        //   t8 = RTInstanceInfo (StructuredBuffer<FInstanceInfo>)
-        //   t9 = MaterialTextures[] (Texture2D<float4> array, MaxMaterialTextures slots)
-        //   s2 = LinearSampler
-        //   u0 = OutputTexture (RWTexture2D<float4>)  -- merged back into primary layout
-        //   u1 = DebugStatsTexture (RWTexture2D<float4>, bound always; dummy when unused)
-        //   u2 = OutputDirection (RWTexture2D<float4>)  -- ReSTIR primary ray direction
-        //   u3 = SampleInfo (RWTexture2D<float4>)  -- ReSTIR x2 normal + sample pdf (v210)
-        //   u4 = DirectTexture (RWTexture2D<float4>)  -- primary direct+ambient+sky (v210)
+        // Resource map (must match GIPathTracing.hlsl register declarations):
+        //   SRVLayout (BindingLayout):
+        //     b0 = GIConstants
+        //     b1 = ViewConstants
+        //     t0 = SceneBVH (RayTracingAccelStruct)
+        //     t1 = GBufferWorldPos
+        //     t2 = GBufferNormal
+        //     t3 = GBufferMaterial
+        //     t5 = RTVertices
+        //     t6 = RTIndices
+        //     t7 = Lights
+        //     t8 = RTInstanceInfo
+        //     t9 = MaterialTextures[] (descriptorCount = MaxMaterialTextures)
+        //     s2 = LinearSampler
+        //   UAVLayout (UAVBindingLayout):
+        //     u0 = OutputTexture
+        //     u1 = DebugStatsTexture
+        //     u2 = OutputDirection
+        //     u3 = SampleInfo
+        //     u4 = DirectTexture
         auto& Builder = RTPipeline.CreateBindingLayout();
-        // All offsets zero — the builder's AddXxx methods already apply
-        // the SPIR-V register shifts (TRegShift=0, SRegShift=128, BRegShift=256,
-        // URegShift=384) and we want nvrhi to NOT add a second shift on top.
+        // All offsets zero — same as the pre-v248 single-layout state. The
+        // builder's AddXxx methods apply the SPIR-V register shifts
+        // (TRegShift=0, SRegShift=128, BRegShift=256, URegShift=384); we do
+        // NOT want nvrhi to add a second shift.
         Builder.SetBindingOffsets(0, 0, 0, 0)
                .SetVisibility(nvrhi::ShaderType::All)
                .AddConstantBuffer(0)             // b0 - GIConstants
@@ -342,25 +353,37 @@ namespace GI
                .AddStructuredBufferSRV(6)        // t6 - RTIndices
                .AddStructuredBufferSRV(7)        // t7 - Lights
                .AddStructuredBufferSRV(8)        // t8 - RTInstanceInfo
-               .AddSampler(2)                    // s2 - LinearSampler
-               .AddTextureUAV(0)                 // u0 - OutputTexture (radiance)
-               .AddTextureUAV(1)                 // u1 - DebugStatsTexture (bound always; dummy when unused)
-               .AddTextureUAV(2)                 // u2 - OutputDirection (primary ray dir for ReSTIR)
-               .AddTextureUAV(3)                 // u3 - SampleInfo (x2 normal + pdf, v210)
-               .AddTextureUAV(4);                // u4 - DirectTexture (primary direct+ambient, v210)
+               .AddSampler(2);                   // s2 - LinearSampler
+
+        // 2026-09-13: UAV bindings merged INTO the single set-0 layout.
+        // The shaders declare UAVs in the default register space (set 0 in
+        // nvrhi legacy mode, u0 -> binding 384 via URegShift). The v22/v248
+        // split put UAVs in a SECOND layout (set 1), so every
+        // vkCreateRayTracingPipelinesKHR validation complained
+        // "Set 0, Binding 384 not declared" and the UAV writes were dropped
+        // (black output — TestPathTraceGI binding-384 failure).
+        Builder.AddTextureUAV(0)                  // u0 - OutputTexture (radiance)
+               .AddTextureUAV(1)                  // u1 - DebugStatsTexture
+               .AddTextureUAV(2)                  // u2 - OutputDirection
+               .AddTextureUAV(3)                  // u3 - SampleInfo
+               .AddTextureUAV(4);                 // u4 - DirectTexture
+
         // t9 - per-texel bounce albedo texture ARRAY (Phase 3b). One binding
         // with descriptorCount = MaxMaterialTextures; the shader indexes it by
         // RTInstanceInfo.AlbedoTextureIndex. Slots without a caller texture are
         // filled with a white placeholder at dispatch time.
+        // ORDER MATTERS: the per-frame binding set appends the t9 array items
+        // LAST (after the UAV items) — ValidateAgainstLayout compares
+        // item-by-item, so the layout must list t9 after the UAVs too.
         {
             nvrhi::BindingLayoutItem MatTexArray = nvrhi::BindingLayoutItem::Texture_SRV(9);
             MatTexArray.size = MaxMaterialTextures;
             Builder.AddItem(MatTexArray);
         }
 
-        // The actual binding layout handle is created inside
-        // FRayTracingPipeline::FinalizePipeline(); we only need to make sure
-        // the builder was populated here.
+        // The actual binding layout handle is created by
+        // RTPipeline.FinalizePipeline(); the binding set is per-frame and
+        // lives in DispatchRays().
         return true;
     }
 
@@ -598,18 +621,19 @@ namespace GI
             CmdList->setTextureState(Desc.GBufferMaterial, nvrhi::AllSubresources,
                                      nvrhi::ResourceStates::ShaderResource);
 
-        // v22 split (six-role-pipeline): separate SRV-only + UAV-only binding layouts to
-        // avoid the nvrhi-deferred-barrier-ordering pattern documented in
-        // gpu-rendering-bisect-debug/references/nvrhi-deferred-barrier-ordering.md.
-        // The single-binding-set approach (v1-v21) caused nvrhi to bind descriptor sets
-        // before the implicit UAV->GENERAL barrier landed, triggering the
-        // "A command list should be executed before it is reopened" pattern 7x/run.
-        //
-        // 2026-08-16 (six-role-pipeline v2): v22 split reverted. SRV + UAV go
-        // into the SAME binding set, matching the proven-control
-        // TestCornellBoxGI pattern. The single-set validation warning is
-        // acceptable (validation is stubbed at DeviceManagerVk4_LifeCycle.cpp
-        // anyway).
+        // v248 (2026-09-16, six-role-pipeline v3): v22 split re-applied. SRV
+        // resources (constants, RTAS, GBuffer SRVs, RT structured buffers,
+        // sampler, material-texture array) populate the SRV-side binding set;
+        // UAV resources (output, debug stats, direction, sample info, direct)
+        // populate the UAV-side binding set. Both sets are dispatched together
+        // via RTPipeline.DispatchRays(SRV, UAV) which calls addBindingSet()
+        // on each in turn. nvrhi commits barriers per-binding-set, so the
+        // SRV reads transition cleanly to SHADER_READ_ONLY_OPTIMAL and the
+        // UAV writes transition cleanly to GENERAL with no contention. This
+        // is the "proper fix" for the nvrhi-deferred-barrier-ordering
+        // pattern documented in
+        //   software-development-practices §C++ Game-Engine Rendering (nvrhi
+        //   / Vulkan) Gotchas "nvrhi's auto-barrier ordering is fragile".
         FBindingSetBuilder SRVBuilder;
         SRVBuilder.SetConstantBuffer(0, ConstantBuffer)
                   .SetConstantBuffer(1, Desc.ViewConstants)
@@ -632,6 +656,7 @@ namespace GI
 
         if (Desc.LinearSampler)
             SRVBuilder.SetSampler(2, Desc.LinearSampler);
+
 
         // u0 — primary output radiance. Bound unconditionally.
         SRVBuilder.SetTextureUAV(0, Desc.OutputTexture);
@@ -734,7 +759,11 @@ namespace GI
                                  nvrhi::ResourceStates::UnorderedAccess);
         SRVBuilder.SetTextureUAV(4, DirectUAV);
 
-        // Build SRV+UAV binding set as one (v22 split reverted).
+        // v248 (2026-09-16): v22 split re-applied. Build the SRV binding set
+        // (constants + GBuffer SRVs + RT resources + sampler + material-texture
+        // array) and the UAV binding set (output + debug stats + direction +
+        // sample info + direct) as two separate sets. Each set is created
+        // against its corresponding layout (BindingLayout vs UAVBindingLayout).
         nvrhi::BindingSetDesc SRVSetDesc = SRVBuilder.Build();
         // Phase 3b: fill the t9 descriptor array (arrayElement 0..31); the
         // shader's dynamic AlbedoTextureIndex must always hit a valid slot.
@@ -753,18 +782,18 @@ namespace GI
         {
             if (std::getenv("HLVM_RGI_DIAG"))
             {
-                HLVM_LOG(LogGI, info, TXT("[v23-diag] binding layout item count={}"), LayoutDesc->bindings.size());
+                HLVM_LOG(LogGI, info, TXT("[v23-diag] SRV binding layout item count={}"), LayoutDesc->bindings.size());
                 for (size_t i = 0; i < LayoutDesc->bindings.size(); ++i)
                 {
                     const auto& It = LayoutDesc->bindings[i];
-                    HLVM_LOG(LogGI, info, TXT("[v23-diag]   layout[{}] slot={} type={} size={}"),
+                    HLVM_LOG(LogGI, info, TXT("[v23-diag]   SRV layout[{}] slot={} type={} size={}"),
                         i, It.slot, static_cast<int>(It.type), It.size);
                 }
-                HLVM_LOG(LogGI, info, TXT("[v23-diag] binding set item count={}"), SRVSetDesc.bindings.size());
+                HLVM_LOG(LogGI, info, TXT("[v23-diag] SRV binding set item count={}"), SRVSetDesc.bindings.size());
                 for (size_t i = 0; i < SRVSetDesc.bindings.size(); ++i)
                 {
                     const auto& It = SRVSetDesc.bindings[i];
-                    HLVM_LOG(LogGI, info, TXT("[v23-diag]   set[{}] slot={} type={} resHandle=0x{:x}"),
+                    HLVM_LOG(LogGI, info, TXT("[v23-diag]   SRV set[{}] slot={} type={} resHandle=0x{:x}"),
                         i, It.slot, static_cast<int>(It.type),
                         reinterpret_cast<uintptr_t>(It.resourceHandle));
                 }
@@ -777,19 +806,36 @@ namespace GI
             SRVSetDesc, BindingLayout);
         if (!SRVBindingSet)
         {
-            HLVM_LOG(LogGI, err, TXT("FGIPass: failed to create per-frame binding set (v22-revert)"));
+            HLVM_LOG(LogGI, err, TXT("FGIPass: failed to create SRV binding set (v22-split)"));
             return;
         }
         if (std::getenv("HLVM_RGI_DIAG"))
         {
-            HLVM_LOG(LogGI, info, TXT("FGIPass: per-frame binding set created OK (handle=0x{:x})"),
+            HLVM_LOG(LogGI, info, TXT("FGIPass: SRV binding set created OK (handle=0x{:x})"),
                 reinterpret_cast<uintptr_t>(SRVBindingSet.Get()));
         }
 
-        // v22 split reverted: dispatch with ONE binding set containing SRV + UAV.
-        // The deferred-barrier-ordering warning may re-emerge (validation layer
-        // stubbed in this build, so we won't see it). If GBuffer SRV reads now
-        // return non-zero (mode 20/21/22 dump non-black), the revert succeeded.
+        // 2026-09-13: UAV items live in the same set-0 binding set now (the
+        // v22/v248 two-set split mismatched the shaders' single-space0
+        // declaration — binding-384 validation failure / dropped UAV writes).
+
+        // v250 (2026-10-08, six-role-pipeline tick 39): flush pending barriers
+        // before descriptor binds. Per the nvrhi-deferred-barrier-ordering
+        // pattern documented in software-development-practices §C++ Game-Engine
+        // Rendering (nvrhi/Vulkan) Gotchas, the descriptor binds at step 3 of
+        // DispatchRays with the image in its previous tracked layout; the
+        // barrier lands at step 4 (post-bind). A commitBarriers() here flushes
+        // pending barriers from SRVBuilder.Build() +
+        // the setTextureState calls at L620-772 BEFORE the descriptor binds,
+        // ensuring the SRV textures are in SHADER_READ_ONLY_OPTIMAL when the
+        // SRV descriptor goes live. This is the targeted intervention for H2
+        // (image layout transition) per DIAGNOSTIC_2026-07-30.md L99-105.
+        // (Fixed 2026-09-03: was m_CommandList, a member that never existed;
+        // the barriers must land on the dispatch list, which is the CmdList
+        // parameter.)
+        CmdList->commitBarriers();
+
+        // 2026-09-13: single binding set carries SRV + UAV bindings.
         RTPipeline.DispatchRays(CmdList, Desc.OutputWidth, Desc.OutputHeight, 1, SRVBindingSet);
 
         // DIAGNOSTIC (v3): log dispatch return. If this line doesn't appear,

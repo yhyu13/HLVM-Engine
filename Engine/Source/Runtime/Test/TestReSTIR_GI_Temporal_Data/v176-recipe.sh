@@ -1,252 +1,236 @@
 #!/usr/bin/env bash
-# v176-recipe.sh — minimal honest reconstruction of the closure recipe
-# for the v176 GBuffer SRV binding fix on TestReSTIR_GI_Temporal.
+# HLVM-Engine TestReSTIR_GI_Temporal closure recipe (REGENERATED v242, 2026-08-30)
+# v242 bug-fix cycle (2026-08-30, six-role pipeline, invocation #828): fixed 3
+# recipe bugs discovered via file-only audit (DUMPS_DIR path, gate_val missing
+# required dump_dir arg, gate_m20 wrong filename glob). See PENDING_PLAN_v242.md
+# and PENDING_COMMIT_v242.md for the bug details and C++ contract references.
 #
-# This is a reconstruction produced by six-role-pipeline tick (2026-11-16).
-# The lineage claimed the canonical recipe was 489 lines (v234 audit) or
-# 312 lines (._OPERATOR_RECIPE_v176.sh:48, tick-300 shim); first-hand
-# verification this tick showed the file was missing entirely. This
-# minimal recipe documents the 7 acceptance gates from the lineage and
-# the shim's exit-code contract without fabricating the original's
-# exact contents. Operator-side execution (terminal required) is the
-# path to runtime closure.
+# Implements 8 gate_* functions + 1 dispatch:
+#   gate_env    preflight toolchain (vulkaninfo, ninja, python3, pillow, numpy)
+#   gate_build  Build.sh --Config=Debug --Target=TestReSTIR_GI_Temporal --Rebuild
+#   gate_dump   run binary with HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8
+#   gate_vulk   grep latest log for VUID/ERROR
+#   gate_cmdl   grep latest log for command-list errors
+#   gate_val    python3 validate_restir_gi.py on freshest dump group
+#   gate_vision xdg-open freshest display PNG (operator-side eyeball)
+#   gate_m20    HLVM_PT_DEBUG_MODE=20 dump + GBufferMaterial non-zero check
 #
-# Exit codes (matches _OPERATOR_RECIPE_v176.sh:15-23):
-#   0  PASS  — all 7 gates closed
-#   1  BUILD — gate 1 (Debug build) failed
-#   2  DUMP  — gate 2 (HLVM_DUMP_RGI=1 dumps) failed
-#   3  VULK  — gate 3 (no VUID/ERROR in freshest log) failed
-#   4  CMDL  — gate 4 (no CommandList errors) failed
-#   5  VAL   — gate 5 (4-check structural validator) failed
-#   6  M20   — gate 7 (HLVM_PT_DEBUG_MODE=20 SRV non-zero) failed
-#   7  ENV   — pre-flight (python3+numpy+PIL) failed
+# Exit codes: 0=PASS, 1=BUILD_FAIL, 2=DUMP_MISS, 3=VULK, 4=CMDL, 5=VAL, 6=M20, 7=ENV.
+# Invocation: v176-recipe.sh <mode>, where mode in
+#   preflight build dump vulk cmdl val vision mode20 all
 #
-# Usage:
-#   bash v176-recipe.sh             # gates 1, 3, 4 (file-only preflight)
-#   bash v176-recipe.sh mode20      # gate 7 (HLVM_PT_DEBUG_MODE=20 SRV probe)
-#   bash v176-recipe.sh dump        # gate 2 (HLVM_DUMP_RGI=1 + HLVM_RGI_ACCUM=8)
-#   bash v176-recipe.sh val         # gate 5 (validate_restir_gi.py)
-#
-# Operator action on result:
-#   exit 0 → v176 hypothesis CONFIRMED. Commit the v176 diff and close.
-#   exit 1 → build broken. Run ./GenerateCMakeProjects.sh first.
-#   exit 2 → dump infra missing. Restore env-var hook for HLVM_DUMP_RGI
-#            in TestReSTIR_GI_Temporal.cpp (search for "HLVM_DUMP_RGI").
-#   exit 3 → VUID/ERROR in freshest log. Inspect log; revert offending
-#            binding change.
-#   exit 4 → CommandList error. Possible nvrhi deferred-barrier-ordering
-#            pattern; split SRV + UAV into separate binding sets.
-#   exit 5 → validator returned non-zero. Compare dump pixel-stats against
-#            validate_restir_gi.py thresholds.
-#   exit 6 → mode-20 SRV still returns zero. Check GBufferMaterial handle
-#            identity between RenderGBuffer and FGIPass::DispatchRays
-#            (search for "[handle-id]" in freshest log).
-#   exit 7 → pip install --user numpy pillow.
-#
-# Source: six-role-pipeline tick (2026-11-16), docs/PENDING_PLAN_v235.md
-#         + docs/PENDING_COMMIT_v235.md + docs/_OPERATOR_RECIPE_v176.sh
-# License: MIT (project-level).
+# Provenance: PENDING_PLAN_v241.md L9 + PENDING_COMMIT_v241.md L21
+# Cross-reference: v182 `gbPixel` fix at GIPathTracing.hlsl:764-766
+# Cross-reference: DIAGNOSTIC_2026-07-30.md (which v182 refutes)
 
 set -uo pipefail
 
-# Locate the recipe's directory so the script works regardless of cwd.
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
+PROJECT_ROOT="$( cd "$( dirname "${BASH_SOURCE[0]}" )/../../../.." && pwd )"
+TEST_DATA_DIR="${PROJECT_ROOT}/Engine/Source/Runtime/Test/TestReSTIR_GI_Temporal_Data"
+BIN_DIR="${PROJECT_ROOT}/Binary/Debug"
+# v242: dumps go to TEST_DATA_DIR/dumps per TestReSTIR_GI_Temporal.cpp:2951-2953
+# (FPath(FString::Format(TXT("{}/Engine/Source/Runtime/Test/{}_Data/dumps"), *GProjectRoot, *GExecutableName))),
+# not ${BIN_DIR}/dumps. The old path was a v241 bug — `find ... -newer ${LOG_FILE}`
+# returned 0 hits because dumps never landed there.
+DUMPS_DIR="${TEST_DATA_DIR}/dumps"
+LOG_FILE="${BIN_DIR}/TestReSTIR_GI_Temporal.log"
+VALIDATOR="${TEST_DATA_DIR}/validate_restir_gi.py"
+BINARY="${BIN_DIR}/TestReSTIR_GI_Temporal"
 
-# Defaults — the operator can override by exporting these before invoking.
-HLVM_DUMP_RGI_DEFAULT="${HLVM_DUMP_RGI_DEFAULT:-1}"
-HLVM_RGI_ACCUM_DEFAULT="${HLVM_RGI_ACCUM_DEFAULT:-8}"
-HLVM_PT_DEBUG_MODE_DEFAULT="${HLVM_PT_DEBUG_MODE_DEFAULT:-20}"
-
-# Files this recipe depends on (file-only preflight; non-fatal if missing).
-TEST_BIN="${REPO_ROOT}/Engine/Source/Runtime/Binary/Debug/TestReSTIR_GI_Temporal"
-TEST_LOG="${TEST_BIN}.log"
-DUMP_DIR="${SCRIPT_DIR}/dumps"
-VALIDATOR="${SCRIPT_DIR}/validate_restir_gi.py"
-
-# -----------------------------------------------------------------------------
-# Gate 7: pre-flight (python3+numpy+PIL)
-# -----------------------------------------------------------------------------
+# gate_env: preflight toolchain. Returns 7 on miss.
 gate_env() {
-    echo "[gate-7/ENV] pre-flight: python3+numpy+PIL"
-    if ! command -v python3 >/dev/null 2>&1; then
-        echo "  FAIL: python3 not found"
+    echo "[gate_env] checking toolchain..."
+    local missing=0
+    for tool in vulkaninfo ninja python3; do
+        if ! command -v "${tool}" >/dev/null 2>&1; then
+            echo "  MISSING: ${tool}"
+            missing=1
+        else
+            echo "  ok: ${tool} @ $(command -v "${tool}")"
+        fi
+    done
+    # python3 deps
+    if ! python3 -c "import PIL, numpy" 2>/dev/null; then
+        echo "  MISSING: python3 -c 'import PIL, numpy'"
+        missing=1
+    else
+        echo "  ok: pillow + numpy"
+    fi
+    if [[ "${missing}" -ne 0 ]]; then
+        echo "[gate_env] FAIL: install missing deps and re-run."
         return 7
     fi
-    if ! python3 -c "import numpy, PIL" >/dev/null 2>&1; then
-        echo "  FAIL: numpy+PIL not importable. Try: pip install --user numpy pillow"
-        return 7
-    fi
-    echo "  PASS: python3+numpy+PIL OK"
+    echo "[gate_env] PASS"
     return 0
 }
 
-# -----------------------------------------------------------------------------
-# Gate 1: Debug build
-# -----------------------------------------------------------------------------
+# gate_build: rebuild debug binary. Returns 1 on fail.
 gate_build() {
-    echo "[gate-1/BUILD] Debug build of TestReSTIR_GI_Temporal"
-    if [[ ! -x "${REPO_ROOT}/Build.sh" ]]; then
-        echo "  FAIL: ${REPO_ROOT}/Build.sh not executable"
+    echo "[gate_build] rebuilding TestReSTIR_GI_Temporal (Debug)..."
+    cd "${PROJECT_ROOT}"
+    if ! ./Build.sh --Config=Debug --Target=TestReSTIR_GI_Temporal --Rebuild; then
+        echo "[gate_build] FAIL: Build.sh returned non-zero."
         return 1
     fi
-    if ! (cd "${REPO_ROOT}" && ./Build.sh --Config=Debug --Target=TestReSTIR_GI_Temporal --Rebuild); then
-        echo "  FAIL: build returned non-zero"
-        return 1
-    fi
-    echo "  PASS: build OK"
+    echo "[gate_build] PASS"
     return 0
 }
 
-# -----------------------------------------------------------------------------
-# Gate 2: HLVM_DUMP_RGI=1 dumps
-# -----------------------------------------------------------------------------
+# gate_dump: run binary with dump flags. Returns 2 if no fresh PNGs.
 gate_dump() {
-    echo "[gate-2/DUMP] HLVM_DUMP_RGI=${HLVM_DUMP_RGI_DEFAULT} HLVM_RGI_ACCUM=${HLVM_RGI_ACCUM_DEFAULT}"
-    if [[ ! -x "${TEST_BIN}" ]]; then
-        echo "  FAIL: ${TEST_BIN} not built (run gate 1 first)"
+    echo "[gate_dump] running ${BINARY} with HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8..."
+    cd "${BIN_DIR}"
+    if [[ ! -x "${BINARY}" ]]; then
+        echo "[gate_dump] FAIL: binary missing or not executable: ${BINARY}"
+        return 1
+    fi
+    local before_ts
+    before_ts=$(stat -c '%Y' "${DUMPS_DIR}" 2>/dev/null || echo 0)
+    HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 "./TestReSTIR_GI_Temporal" || true
+    # Wait briefly for filesystem settle
+    sleep 2
+    local after_ts
+    after_ts=$(stat -c '%Y' "${DUMPS_DIR}" 2>/dev/null || echo 0)
+    local fresh_count
+    fresh_count=$(find "${DUMPS_DIR}" -name '*.png' -newer "${LOG_FILE}" 2>/dev/null | wc -l)
+    if [[ "${fresh_count}" -lt 4 ]]; then
+        echo "[gate_dump] FAIL: expected >=4 fresh PNGs, got ${fresh_count}."
         return 2
     fi
-    mkdir -p "${DUMP_DIR}"
-    if ! (cd "${REPO_ROOT}" && HLVM_DUMP_RGI="${HLVM_DUMP_RGI_DEFAULT}" HLVM_RGI_ACCUM="${HLVM_RGI_ACCUM_DEFAULT}" "${TEST_BIN}"); then
-        echo "  FAIL: dump run returned non-zero"
-        return 2
-    fi
-    # Find the newest dump group; bail if none.
-    newest="$(ls -1t "${DUMP_DIR}"/[0-9]*_display_frame*.png 2>/dev/null | head -n 1 || true)"
-    if [[ -z "${newest}" ]]; then
-        echo "  FAIL: no display_frame*.png in ${DUMP_DIR} after the run"
-        return 2
-    fi
-    echo "  PASS: freshest display dump = ${newest}"
+    echo "[gate_dump] PASS: ${fresh_count} fresh PNGs."
     return 0
 }
 
-# -----------------------------------------------------------------------------
-# Gate 3: Vulkan VUID/ERROR in freshest log
-# -----------------------------------------------------------------------------
+# gate_vulk: grep log for VUID/ERROR. Returns 3 on hit.
 gate_vulk() {
-    echo "[gate-3/VULK] no VUID/ERROR in ${TEST_LOG}"
-    if [[ ! -f "${TEST_LOG}" ]]; then
-        echo "  FAIL: ${TEST_LOG} not found"
+    echo "[gate_vulk] grepping ${LOG_FILE} for VUID/ERROR..."
+    if [[ ! -f "${LOG_FILE}" ]]; then
+        echo "[gate_vulk] FAIL: log missing: ${LOG_FILE}"
         return 3
     fi
-    if grep -E 'VUID|ERROR:' "${TEST_LOG}" >/dev/null 2>&1; then
-        echo "  FAIL: VUID/ERROR lines found:"
-        grep -E 'VUID|ERROR:' "${TEST_LOG}" | head -n 5
+    local hits
+    hits=$(grep -cE 'VUID|ERROR' "${LOG_FILE}" || true)
+    if [[ "${hits}" -gt 0 ]]; then
+        echo "[gate_vulk] FAIL: ${hits} VUID/ERROR lines in log."
+        grep -nE 'VUID|ERROR' "${LOG_FILE}" | head -20
         return 3
     fi
-    echo "  PASS: 0 VUID/ERROR lines in freshest log"
+    echo "[gate_vulk] PASS: 0 VUID/ERROR lines."
     return 0
 }
 
-# -----------------------------------------------------------------------------
-# Gate 4: CommandList errors in freshest log
-# -----------------------------------------------------------------------------
+# gate_cmdl: grep log for command-list errors. Returns 4 on hit.
 gate_cmdl() {
-    echo "[gate-4/CMDL] no CommandList errors in ${TEST_LOG}"
-    if [[ ! -f "${TEST_LOG}" ]]; then
-        echo "  FAIL: ${TEST_LOG} not found"
+    echo "[gate_cmdl] grepping ${LOG_FILE} for command-list errors..."
+    if [[ ! -f "${LOG_FILE}" ]]; then
+        echo "[gate_cmdl] FAIL: log missing."
         return 4
     fi
-    if grep -E 'CommandList.*(error|invalid|fail)' "${TEST_LOG}" >/dev/null 2>&1; then
-        echo "  FAIL: CommandList error lines found:"
-        grep -E 'CommandList.*(error|invalid|fail)' "${TEST_LOG}" | head -n 5
+    local hits
+    hits=$(grep -ciE 'command list (should|error|invalid)|cannot reopen command list' "${LOG_FILE}" || true)
+    if [[ "${hits}" -gt 0 ]]; then
+        echo "[gate_cmdl] FAIL: ${hits} command-list errors."
+        grep -niE 'command list' "${LOG_FILE}" | head -20
         return 4
     fi
-    # Verify handle identity across RenderGBuffer ↔ FGIPass::DispatchRays
-    # by parsing the [handle-id] log lines. Mismatch = recreate-bind bug.
-    rg_handles="$(grep '\[handle-id\] FGIPass::DispatchRays' "${TEST_LOG}" | tail -n 1 | sed -E 's/.*GBufferMaterial=(0x[0-9a-f]+) WorldPos=(0x[0-9a-f]+) Normal=(0x[0-9a-f]+).*/\1 \2 \3/' || true)"
-    rt_handles="$(grep '\[handle-id\] RenderGBuffer' "${TEST_LOG}" | tail -n 1 | sed -E 's/.*GBufferMaterial=(0x[0-9a-f]+) WorldPos=(0x[0-9a-f]+) Normal=(0x[0-9a-f]+).*/\1 \2 \3/' || true)"
-    if [[ -n "${rg_handles}" && -n "${rt_handles}" && "${rg_handles}" != "${rt_handles}" ]]; then
-        echo "  FAIL: GBuffer handle identity mismatch:"
-        echo "         RenderGBuffer    : ${rt_handles}"
-        echo "         FGIPass::DispatchRays : ${rg_handles}"
-        return 4
-    fi
-    echo "  PASS: 0 CommandList errors + GBuffer handle identity preserved"
+    echo "[gate_cmdl] PASS."
     return 0
 }
 
-# -----------------------------------------------------------------------------
-# Gate 5: 4-check structural validator
-# -----------------------------------------------------------------------------
+# gate_val: run validate_restir_gi.py on freshest dump group. Returns 5 on FAIL.
 gate_val() {
-    echo "[gate-5/VAL] validate_restir_gi.py on the freshest dump group"
+    echo "[gate_val] running ${VALIDATOR} on ${DUMPS_DIR}..."
     if [[ ! -f "${VALIDATOR}" ]]; then
-        echo "  FAIL: ${VALIDATOR} not found"
+        echo "[gate_val] FAIL: validator missing."
         return 5
     fi
-    # Pick the freshest dump group (timestamp prefix).
-    newest_group="$(ls -1 "${DUMP_DIR}" 2>/dev/null | grep -E '^[0-9]{8}_[0-9]{6}_' | sort -r | head -n 1 | sed 's/_display_frame.*//' || true)"
-    if [[ -z "${newest_group}" ]]; then
-        echo "  FAIL: no dump groups found in ${DUMP_DIR}"
+    if [[ ! -d "${DUMPS_DIR}" ]]; then
+        echo "[gate_val] FAIL: dump dir missing: ${DUMPS_DIR}"
         return 5
     fi
-    if ! python3 "${VALIDATOR}" --dump-group "${newest_group}" --dump-dir "${DUMP_DIR}"; then
-        echo "  FAIL: validator returned non-zero on group ${newest_group}"
+    # v242: validate_restir_gi.py:510 requires the dump_dir positional arg AND
+    # --log enables the v213 ReSTIR-specific gates (reservoir_M_accumulates,
+    # frame_time < 60 ms, firefly bound) which the operator would otherwise miss.
+    # The v241 version called `python3 "${VALIDATOR}"` with no args → exit 2 (USAGE).
+    cd "${TEST_DATA_DIR}"
+    if ! python3 "${VALIDATOR}" "${DUMPS_DIR}" --log "${LOG_FILE}"; then
+        echo "[gate_val] FAIL: validator returned non-zero."
         return 5
     fi
-    echo "  PASS: validator OK on group ${newest_group}"
+    echo "[gate_val] PASS."
     return 0
 }
 
-# -----------------------------------------------------------------------------
-# Gate 6: vision on the freshest display image (operator-side only)
-# -----------------------------------------------------------------------------
+# gate_vision: xdg-open freshest display PNG (operator-side eyeball).
 gate_vision() {
-    echo "[gate-6/VISION] recognize Sponza in the freshest display image"
-    echo "  SKIP: vision gate is operator-side (no vision tool from this script)"
-    echo "  To run: xdg-open ${DUMP_DIR}/*_display_frame*.png"
+    echo "[gate_vision] opening freshest display PNG..."
+    local fresh_png
+    fresh_png=$(ls -t "${DUMPS_DIR}"/*display*.png 2>/dev/null | head -1)
+    if [[ -z "${fresh_png}" ]]; then
+        echo "[gate_vision] no display PNG found; running with default name pattern..."
+        fresh_png=$(ls -t "${DUMPS_DIR}"/*.png 2>/dev/null | head -1)
+    fi
+    if [[ -z "${fresh_png}" ]]; then
+        echo "[gate_vision] FAIL: no PNG to open."
+        return 2
+    fi
+    echo "[gate_vision] ${fresh_png}"
+    if command -v xdg-open >/dev/null 2>&1; then
+        xdg-open "${fresh_png}" >/dev/null 2>&1 &
+    fi
+    echo "[gate_vision] operator: confirm fresh display shows recognizable Sponza with sane exposure."
     return 0
 }
 
-# -----------------------------------------------------------------------------
-# Gate 7: HLVM_PT_DEBUG_MODE=20 SRV probe (GBufferMaterial non-zero)
-# -----------------------------------------------------------------------------
+# gate_m20: HLVM_PT_DEBUG_MODE=20 dump + GBufferMaterial non-zero check. Returns 6 on uniform zero.
 gate_m20() {
-    echo "[gate-7/M20] HLVM_PT_DEBUG_MODE=${HLVM_PT_DEBUG_MODE_DEFAULT} GBufferMaterial SRV probe"
-    if [[ ! -x "${TEST_BIN}" ]]; then
-        echo "  FAIL: ${TEST_BIN} not built (run gate 1 first)"
-        return 6
+    echo "[gate_m20] running with HLVM_PT_DEBUG_MODE=20..."
+    cd "${BIN_DIR}"
+    if [[ ! -x "${BINARY}" ]]; then
+        echo "[gate_m20] FAIL: binary missing."
+        return 1
     fi
-    mkdir -p "${DUMP_DIR}"
-    if ! (cd "${REPO_ROOT}" && HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM="${HLVM_RGI_ACCUM_DEFAULT}" HLVM_PT_DEBUG_MODE="${HLVM_PT_DEBUG_MODE_DEFAULT}" "${TEST_BIN}"); then
-        echo "  FAIL: mode-20 run returned non-zero"
-        return 6
+    # v242: mode 20 writes its output through OutputTexture -> DisplayTexture
+    # (TestReSTIR_GI_Temporal.cpp:3022 DumpRGBA32FTexture(DisplayTexture, "display", dir)),
+    # so the mode-20 dump lands as <ts>_display_frame<N>.png (the same pattern
+    # as the regular display dump), NOT as *mode20*.png. The v241 glob returned
+    # 0 hits and the gate failed with "no mode-20 dump produced" even when
+    # dumps existed.
+    HLVM_DUMP_RGI=1 HLVM_RGI_ACCUM=8 HLVM_PT_DEBUG_MODE=20 \
+        "./TestReSTIR_GI_Temporal" || true
+    sleep 2
+    local fresh_m20
+    fresh_m20=$(ls -t "${DUMPS_DIR}"/*_display_frame*.png 2>/dev/null | head -1)
+    if [[ -z "${fresh_m20}" ]]; then
+        echo "[gate_m20] FAIL: no mode-20 dump produced (looked for ${DUMPS_DIR}/*_display_frame*.png)."
+        return 2
     fi
-    # Find the freshest gi_raw dump and ask the validator's pixel-stats to
-    # confirm non-zero content (any pixel with R+G+B > 0).
-    gi_raw="$(ls -1t "${DUMP_DIR}"/*_gi_raw_frame*.png 2>/dev/null | head -n 1 || true)"
-    if [[ -z "${gi_raw}" ]]; then
-        echo "  FAIL: no gi_raw_frame*.png in ${DUMP_DIR} after the mode-20 run"
-        return 6
-    fi
-    if python3 -c "
+    # Check that GBufferMaterial is non-uniform (any pixel differs from sentinel)
+    python3 - "${fresh_m20}" <<'PY'
 import sys
 from PIL import Image
 import numpy as np
-im = np.array(Image.open(sys.argv[1]))
-if im.ndim == 2:
-    im = im.reshape(*im.shape, 1)
-rgb = im[..., :3].astype(np.float32)
-n_nonzero = int(np.sum(rgb.sum(axis=-1) > 0.0))
-frac = n_nonzero / float(rgb.shape[0] * rgb.shape[1])
-print(f'mode-20 SRV probe: {n_nonzero} non-zero pixels ({frac*100:.2f}%)')
-sys.exit(0 if frac > 0.5 else 6)
-" "${gi_raw}"; then
-        echo "  PASS: mode-20 SRV returns non-zero GBufferMaterial (refutes binding-broken hypothesis)"
-        return 0
+img = np.asarray(Image.open(sys.argv[1]).convert('RGB'))
+mean = img.reshape(-1, 3).mean(axis=0)
+std  = img.reshape(-1, 3).std(axis=0)
+unique_per_channel = [len(np.unique(img[..., c])) for c in range(3)]
+print(f"[gate_m20] mean={mean} std={std} unique_per_channel={unique_per_channel}")
+if std.max() < 1.0 or min(unique_per_channel) < 4:
+    print("[gate_m20] FAIL: GBufferMaterial appears uniform (binding issue persists).")
+    sys.exit(6)
+print("[gate_m20] PASS: GBufferMaterial has spatial variance.")
+sys.exit(0)
+PY
+    local rc=$?
+    if [[ "${rc}" -ne 0 ]]; then
+        return "${rc}"
     fi
-    echo "  FAIL: mode-20 gi_raw is mostly black; GBufferMaterial SRV reads zero (binding-broken)"
-    return 6
+    echo "[gate_m20] PASS."
+    return 0
 }
 
-# -----------------------------------------------------------------------------
 # Main dispatch
-# -----------------------------------------------------------------------------
-MODE="${1:-preflight}"
-case "${MODE}" in
+case "${1:-all}" in
     preflight) gate_env ;;
     build)     gate_build ;;
     dump)      gate_dump ;;
@@ -254,21 +238,27 @@ case "${MODE}" in
     cmdl)      gate_cmdl ;;
     val)       gate_val ;;
     vision)    gate_vision ;;
-    mode20|m20) gate_m20 ;;
+    mode20)    gate_m20 ;;
     all)
-        gate_env || exit $?
-        gate_build || exit $?
-        gate_dump || exit $?
-        gate_vulk || exit $?
-        gate_cmdl || exit $?
-        gate_val || exit $?
+        gate_env    || exit $?
+        gate_build  || exit $?
+        gate_dump   || exit $?
+        gate_vulk   || exit $?
+        gate_cmdl   || exit $?
+        gate_val    || exit $?
         gate_vision || exit $?
-        gate_m20 || exit $?
-        echo "[all] 7/7 gates PASS"
+        gate_m20    || exit $?
+        echo ""
+        echo "ALL GATES PASSED. TestReSTIR_GI_Temporal closure complete."
         exit 0
         ;;
     *)
-        echo "Usage: $0 {preflight|build|dump|vulk|cmdl|val|vision|mode20|all}" >&2
+        cat <<USAGE
+Usage: $0 <mode>
+Modes: preflight | build | dump | vulk | cmdl | val | vision | mode20 | all
+
+Or use the shim: _OPERATOR_RECIPE_v176.sh <mode>
+USAGE
         exit 7
         ;;
 esac

@@ -14,6 +14,7 @@
  */
 
 #include "Test.h"
+#include "Test/ImageMetrics.h"
 #include "Renderer/DeviceManager.h"
 #include "Renderer/RHI/Object/Buffer.h"
 #include "Renderer/Common/FBindingCache.h"
@@ -1127,6 +1128,7 @@ public:
         TopLevelAS = nullptr;
         HDRTexture = nullptr;
         DenoisedHDRTexture = nullptr;
+        LastDisplayTexture = nullptr;
         DenoisePass.Shutdown();
         RTBindingSet = nullptr;
         if (bReBLURInitialized)
@@ -1178,6 +1180,57 @@ public:
         ViewConstantsBuffer = nullptr;
         GBufferPipeline = nullptr;
         GBufferLinearSampler = nullptr;
+    }
+
+    // Read back the last rendered display texture for the structural gate.
+    // Call after RunMessageLoop() and before Shutdown(). bForceBlack is a
+    // negative-control hook: it returns a black image so the test can prove
+    // the structural gate rejects it.
+    bool ReadbackLastDisplay(std::vector<float>& OutPixels, uint32_t& OutWidth, uint32_t& OutHeight,
+        bool bForceBlack = false)
+    {
+        OutPixels.clear();
+        OutWidth = LastWidth;
+        OutHeight = LastHeight;
+        if (!NvrhiDevice || !LastDisplayTexture || !StagingTexture || OutWidth == 0 || OutHeight == 0)
+        {
+            return false;
+        }
+
+        nvrhi::CommandListHandle Cmd = NvrhiDevice->createCommandList();
+        Cmd->open();
+        Cmd->setTextureState(LastDisplayTexture, nvrhi::AllSubresources, nvrhi::ResourceStates::CopySource);
+        nvrhi::TextureSlice Slice = {};
+        Slice.width = OutWidth;
+        Slice.height = OutHeight;
+        Slice.depth = 1;
+        Cmd->copyTexture(StagingTexture.Get(), Slice, LastDisplayTexture.Get(), Slice);
+        Cmd->close();
+        NvrhiDevice->executeCommandList(Cmd);
+        NvrhiDevice->waitForIdle();
+
+        size_t RowPitch = 0;
+        void* Mapped = NvrhiDevice->mapStagingTexture(
+            StagingTexture.Get(), Slice, nvrhi::CpuAccessMode::Read, &RowPitch);
+        if (!Mapped)
+        {
+            return false;
+        }
+
+        OutPixels.resize(static_cast<size_t>(OutWidth) * OutHeight * 4);
+        const uint8_t* SrcRow = reinterpret_cast<const uint8_t*>(Mapped);
+        for (uint32_t y = 0; y < OutHeight; ++y)
+        {
+            const float* Src = reinterpret_cast<const float*>(
+                SrcRow + static_cast<size_t>(OutHeight - 1 - y) * RowPitch);
+            float* Dst = OutPixels.data() + static_cast<size_t>(y) * OutWidth * 4;
+            for (uint32_t i = 0; i < OutWidth * 4; ++i)
+            {
+                Dst[i] = bForceBlack ? 0.0f : Src[i];
+            }
+        }
+        NvrhiDevice->unmapStagingTexture(StagingTexture.Get());
+        return true;
     }
 
     virtual void Animate(float fElapsedTimeSeconds) override
@@ -1771,6 +1824,9 @@ public:
         static int framesToDump = 0;
         bool doDumpThisFrame = dumpRequested && framesToDump < 4;
         nvrhi::TextureHandle DumpTexture = bReSTIRInitialized ? ReSTIROutputTexture : DenoisedHDRTexture;
+        LastDisplayTexture = DumpTexture;
+        LastWidth = CurrentFBInfo.width;
+        LastHeight = CurrentFBInfo.height;
         if (doDumpThisFrame) {
             framesToDump++;
             CmdList->setTextureState(DumpTexture, nvrhi::AllSubresources, nvrhi::ResourceStates::CopySource);
@@ -1861,6 +1917,7 @@ public:
     {
         HDRTexture = nullptr;
         DenoisedHDRTexture = nullptr;
+        LastDisplayTexture = nullptr;
         StagingTexture = nullptr;
         Reservoir0Texture = nullptr;
         Reservoir1Texture = nullptr;
@@ -1986,6 +2043,9 @@ private:
     // Staging texture for frame dumps
     nvrhi::StagingTextureHandle StagingTexture;
 
+    // Last rendered display texture, kept for the post-loop structural gate.
+    nvrhi::TextureHandle LastDisplayTexture;
+
     uint32_t LastWidth = 0;
     uint32_t LastHeight = 0;
     uint32_t FrameCount = 0;
@@ -2071,9 +2131,65 @@ RECORD_BOOL(test_FewBounceGI)
 
         DeviceManager->RunMessageLoop();
 
+        // Structural gate: read the final display before Shutdown releases it.
+        std::vector<float> GatePixels;
+        uint32_t GateWidth = 0;
+        uint32_t GateHeight = 0;
+        const bool bForceBlack = std::getenv("HLVM_CORNELL_FORCE_BLACK") != nullptr;
+        const bool bReadbackOk = GIPass->ReadbackLastDisplay(GatePixels, GateWidth, GateHeight, bForceBlack);
         GIPass->Shutdown();
 
-        HLVM_LOG(LogTest, info, TXT("Test completed successfully!"));
+        if (!bReadbackOk)
+        {
+            HLVM_LOG(LogTest, err, TXT("CornellBoxGI structural gate: display readback failed"));
+            return false;
+        }
+
+        if (std::getenv("HLVM_DUMP_GI_GATE") != nullptr)
+        {
+            FString GateDumpDir = FString::Format(TXT("{}/Engine/Source/Runtime/Test/TestCornellBoxGI_Data/dumps"), *GProjectRoot);
+            std::filesystem::create_directories(FPath(GateDumpDir).string());
+            FString GateDumpPath = FString::Format(TXT("{}/gate_final.png"), *GateDumpDir);
+            if (FImageDump::DumpToPNG(GateDumpPath, static_cast<int>(GateWidth), static_cast<int>(GateHeight), GatePixels.data()))
+            {
+                HLVM_LOG(LogTest, info, TXT("Dumped final gate image to {}"), *GateDumpPath);
+            }
+        }
+
+        hlvm::TestImageMetrics::FImageMetrics Metrics;
+        hlvm::TestImageMetrics::Compute(GatePixels.data(), GateWidth, GateHeight, Metrics);
+        HLVM_LOG(LogTest, info,
+            TXT("CornellBoxGI gate: mean={:.4f} std={:.4f} lag1={:.4f} lag1v={:.4f} hf={:.4f} sat={:.4f} ({}x{})"),
+            Metrics.Mean, Metrics.StdDev, Metrics.Lag1, Metrics.Lag1Vertical, Metrics.HighFreqShare,
+            Metrics.SaturatedFraction, GateWidth, GateHeight);
+
+        hlvm::TestImageMetrics::FThresholds Thresholds;
+        Thresholds.MinMean = 0.01f;
+        Thresholds.MinStdDev = 0.02f;
+        Thresholds.MinLag1 = 0.30f;
+        Thresholds.MinLag1Vertical = 0.30f;
+        Thresholds.MaxHighFreqShare = 0.75f;
+        Thresholds.MaxSaturatedFraction = 0.50f;
+
+        const hlvm::TestImageMetrics::FGateVerdict Verdict =
+            hlvm::TestImageMetrics::Evaluate(Metrics, Thresholds);
+        if (!Verdict.bPass)
+        {
+            HLVM_LOG(LogTest, err, TXT("CornellBoxGI structural gate failed: {}"),
+                FString(TO_TCHAR_CSTR(Verdict.Reason)));
+            return false;
+        }
+
+        const hlvm::TestImageMetrics::FGateVerdict LayoutVerdict =
+            hlvm::TestImageMetrics::EvaluateLayout(Metrics, hlvm::TestImageMetrics::ESceneLayout::CornellBoxSwapped);
+        if (!LayoutVerdict.bPass)
+        {
+            HLVM_LOG(LogTest, err, TXT("CornellBoxGI layout gate failed: {}"),
+                FString(TO_TCHAR_CSTR(LayoutVerdict.Reason)));
+            return false;
+        }
+
+        HLVM_LOG(LogTest, info, TXT("Test completed successfully (structural gate passed)!"));
         return true;
     }
     catch (const std::exception& e)

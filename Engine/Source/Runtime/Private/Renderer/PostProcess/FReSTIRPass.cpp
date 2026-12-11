@@ -435,8 +435,18 @@ namespace ReSTIR
             DummyDesc.initialState = nvrhi::ResourceStates::ShaderResource;
             DummyDesc.keepInitialState = true;
 
+            // DummyReservoir is bound as a UAV fallback when a caller omits
+            // OutReservoir2 / CurrentReservoir2. Without isUAV the device
+            // rejects the binding ("DummyReservoir cannot be used as a UAV")
+            // and the dispatch silently produces a black image, which the
+            // TestCornellBoxGI structural gate now catches.
+            DummyDesc.isUAV = true;
+            DummyDesc.initialState = nvrhi::ResourceStates::UnorderedAccess;
             DummyDesc.debugName = "FReSTIRPass.DummyReservoir";
             DummyReservoir = Device->createTexture(DummyDesc);
+
+            DummyDesc.isUAV = false;
+            DummyDesc.initialState = nvrhi::ResourceStates::ShaderResource;
             DummyDesc.debugName = "FReSTIRPass.DummyGuide";
             DummyGuide = Device->createTexture(DummyDesc);
         }

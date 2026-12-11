@@ -29,6 +29,7 @@
 #include "Renderer/ShaderMake/ShaderBlob.h"
 #include "Platform/FileSystem/Path.h"
 #include "Image/FImageDump.h"
+#include "Test/ImageMetrics.h"
 #include <nvrhi/utils.h>
 #include <filesystem>
 #include <string>
@@ -511,6 +512,27 @@ public:
 
         CommandList->close();
         NvrhiDevice->executeCommandList(CommandList);
+
+        // Capture early display metrics once, so the final gate can prove that
+        // accumulating more frames actually reduced per-pixel noise. Use a
+        // dedicated readback: ComputeDisplayMetrics() intentionally caches the
+        // FINAL display, and reusing it here would freeze the final gate at
+        // frame 4. `>=` (not `==`) tolerates a skipped frame boundary.
+        if (!bEarlyDisplayMetricsCaptured && !bEarlyDisplayMetricsAttempted && AccumFrameCount >= EarlyMetricsFrame)
+        {
+            bEarlyDisplayMetricsAttempted = true;
+            std::vector<float> EarlyPixels;
+            hlvm::TestImageMetrics::FImageMetrics Early;
+            if (ReadbackDisplay(EarlyPixels))
+            {
+                hlvm::TestImageMetrics::Compute(EarlyPixels.data(), WIDTH, HEIGHT, Early);
+            }
+            if (Early.bValid)
+            {
+                EarlyDisplayMetrics = Early;
+                bEarlyDisplayMetricsCaptured = true;
+            }
+        }
 
         const bool bIsLastFrame = (AccumFrameCount >= AccumTargetFrames);
         if (bDumpRequested && bIsLastFrame)
@@ -1157,6 +1179,9 @@ private:
             }
         }
 
+        // Keep the CPU reference in memory for the structural gate (correlation).
+        CPUReferenceDirectRGBA = DirectData;
+
         FString DumpDir = FString::Format(
             TXT("{}/Engine/Source/Runtime/Test/TestPathTraceGI_Data/dumps"),
             *GProjectRoot);
@@ -1173,12 +1198,12 @@ private:
     }
 
 public:
-    // Read back the accumulated/tonemapped display texture and compute mean RGB luminance.
-    // Returns negative value on failure.
-    float ComputeOutputMeanLuminance()
+    // Read back the tonemapped display texture into an RGBA float buffer.
+    bool ReadbackDisplay(std::vector<float>& OutPixels)
     {
+        OutPixels.clear();
         if (!NvrhiDevice || !DisplayTexture || !StagingTexture)
-            return -1.0f;
+            return false;
 
         nvrhi::CommandListHandle Cmd = NvrhiDevice->createCommandList();
         Cmd->open();
@@ -1198,31 +1223,81 @@ public:
         void* MappedData = NvrhiDevice->mapStagingTexture(
             StagingTexture, Slice, nvrhi::CpuAccessMode::Read, &RowPitch);
         if (!MappedData)
-            return -2.0f;
+            return false;
 
-        double TotalLuma = 0.0;
-        uint32_t ValidPixels = 0;
+        OutPixels.resize(static_cast<size_t>(WIDTH) * HEIGHT * 4);
         const uint8_t* SrcRow = reinterpret_cast<const uint8_t*>(MappedData);
         for (uint32_t y = 0; y < HEIGHT; ++y)
         {
             const float* Src = reinterpret_cast<const float*>(SrcRow + static_cast<size_t>(y) * RowPitch);
-            for (uint32_t x = 0; x < WIDTH; ++x)
+            float* Dst = OutPixels.data() + static_cast<size_t>(y) * WIDTH * 4;
+            for (uint32_t i = 0; i < WIDTH * 4; ++i)
             {
-                size_t idx = x * 4;
-                float r = Src[idx + 0];
-                float g = Src[idx + 1];
-                float b = Src[idx + 2];
-                // Output is already tonemapped; luma is post-tonemap.
-                TotalLuma += static_cast<double>(r * 0.2126f + g * 0.7152f + b * 0.0722f);
-                ++ValidPixels;
+                Dst[i] = Src[i];
             }
         }
         NvrhiDevice->unmapStagingTexture(StagingTexture);
-
-        if (ValidPixels == 0)
-            return -3.0f;
-        return static_cast<float>(TotalLuma / static_cast<double>(ValidPixels));
+        return true;
     }
+
+    // The final gate used to read the display back three times (mean, metrics,
+    // reference correlation). Each readback waits for the GPU, so consolidate
+    // into one cache; the three accessors below share it.
+    bool EnsureFinalDisplayReadback()
+    {
+        if (!bFinalDisplayReadbackValid)
+        {
+            bFinalDisplayReadbackValid = ReadbackDisplay(CachedFinalDisplay);
+        }
+        return bFinalDisplayReadbackValid;
+    }
+
+    // Mean post-tonemap luminance. Kept for the historical log line; on its own
+    // it is NOT sufficient to validate an image (white noise passes it too).
+    float ComputeOutputMeanLuminance()
+    {
+        if (!EnsureFinalDisplayReadback())
+            return -1.0f;
+
+        double TotalLuma = 0.0;
+        const size_t PixelCount = static_cast<size_t>(WIDTH) * HEIGHT;
+        for (size_t i = 0; i < PixelCount; ++i)
+        {
+            const float* Pixel = CachedFinalDisplay.data() + i * 4;
+            TotalLuma += static_cast<double>(hlvm::TestImageMetrics::Luma(Pixel[0], Pixel[1], Pixel[2]));
+        }
+        return static_cast<float>(TotalLuma / static_cast<double>(PixelCount));
+    }
+
+    // Structural metrics of the final tonemapped display.
+    hlvm::TestImageMetrics::FImageMetrics ComputeDisplayMetrics()
+    {
+        hlvm::TestImageMetrics::FImageMetrics Metrics;
+        if (EnsureFinalDisplayReadback())
+        {
+            hlvm::TestImageMetrics::Compute(CachedFinalDisplay.data(), WIDTH, HEIGHT, Metrics);
+        }
+        return Metrics;
+    }
+
+    // Structure-only agreement between the GPU display and the CPU reference.
+    // Returns 0 when no reference was generated (dump disabled).
+    float ComputeReferenceCorrelation()
+    {
+        if (CPUReferenceDirectRGBA.empty() || !EnsureFinalDisplayReadback())
+            return 0.0f;
+        if (CachedFinalDisplay.size() != CPUReferenceDirectRGBA.size())
+            return 0.0f;
+        return hlvm::TestImageMetrics::DownsampledPearson(
+            CachedFinalDisplay.data(), CPUReferenceDirectRGBA.data(), WIDTH, HEIGHT);
+    }
+
+    const hlvm::TestImageMetrics::FImageMetrics& GetEarlyDisplayMetrics() const { return EarlyDisplayMetrics; }
+    bool HasEarlyDisplayMetrics() const { return bEarlyDisplayMetricsCaptured; }
+    // Distinguishes "no CPU reference was generated" from "the reference exists
+    // but the display has zero/negative correlation". The old sentinel
+    // (correlation > 0.0001) conflated both and let a wrong scene pass.
+    bool HasCPUReference() const { return !CPUReferenceDirectRGBA.empty(); }
 
     // Dump intermediate and final textures to PNG for visual verification.
     // Set HLVM_DUMP_PTGI=1 to enable.
@@ -1238,6 +1313,11 @@ public:
 
         DumpRGBA32FTexture(OutputTexture, TXT("Output"), DumpDir);
         DumpRGBA32FTexture(AccumTexture, TXT("Accum"), DumpDir);
+        // Raw accumulation is an HDR sum; written as 8-bit PNG it clips to pure
+        // white for any frame count > ~2 and is useless as evidence. The
+        // normalized average shows the actual converged radiance.
+        DumpRGBA32FTexture(AccumTexture, TXT("AccumAvg"), DumpDir,
+            1.0f / static_cast<float>(AccumFrameCount > 0 ? AccumFrameCount : 1));
         DumpRGBA32FTexture(DisplayTexture, TXT("Display"), DumpDir);
 
         if (Framebuffer)
@@ -1245,7 +1325,8 @@ public:
     }
 
 private:
-    void DumpRGBA32FTexture(nvrhi::TextureHandle Texture, const FString& Name, const FString& DumpDir)
+    void DumpRGBA32FTexture(nvrhi::TextureHandle Texture, const FString& Name, const FString& DumpDir,
+                            const float Scale = 1.0f)
     {
         if (!Texture)
             return;
@@ -1285,9 +1366,9 @@ private:
             for (uint32_t x = 0; x < WIDTH; ++x)
             {
                 size_t SrcIdx = x * 4;
-                float r = Src[SrcIdx + 0];
-                float g = Src[SrcIdx + 1];
-                float b = Src[SrcIdx + 2];
+                const float r = Src[SrcIdx + 0] * Scale;
+                const float g = Src[SrcIdx + 1] * Scale;
+                const float b = Src[SrcIdx + 2] * Scale;
 
                 size_t DstIdx = (static_cast<size_t>(y) * WIDTH + x) * 4;
                 Pixels[DstIdx + 0] = r;
@@ -1482,6 +1563,20 @@ private:
     bool     bGBufferFilled = false;
     float    Exposure = 1.0f;
     float    FPSUpdateTimer = 0.0f;
+
+    // --- Structural validation state (see Test/ImageMetrics.h) ---
+    // CPU reference (tonemapped direct light) kept in memory so the GPU result
+    // can be correlated against it instead of only being written to a PNG.
+    std::vector<float> CPUReferenceDirectRGBA;
+    // Final display readback, shared by the mean / metrics / reference checks.
+    std::vector<float> CachedFinalDisplay;
+    bool bFinalDisplayReadbackValid = false;
+    // Display metrics captured early in the accumulation, used to prove that
+    // noise actually decreases as frames accumulate.
+    hlvm::TestImageMetrics::FImageMetrics EarlyDisplayMetrics;
+    bool bEarlyDisplayMetricsCaptured = false;
+    bool bEarlyDisplayMetricsAttempted = false;
+    static constexpr uint32_t EarlyMetricsFrame = 4;
 };
 
 // =============================================================================
@@ -1558,25 +1653,108 @@ RECORD_BOOL(test_PathTraceGI)
 
         DeviceManager->RunMessageLoop();
 
-        // NEE quality gate: output must not be black (proves lights + NEE fired).
-        float MeanLuma = PathTracePass->ComputeOutputMeanLuminance();
-        HLVM_LOG(LogTest, info, TXT("PathTraceGI output mean luminance: {:.4f}"), MeanLuma);
-        if (MeanLuma < 0.0f)
-        {
-            HLVM_LOG(LogTest, err, TXT("Failed to read back output texture (code {:.1f})"), MeanLuma);
-            PathTracePass->Shutdown();
-            return false;
-        }
-        if (MeanLuma < 0.01f)
-        {
-            HLVM_LOG(LogTest, err, TXT("Output too dark (mean luma {:.4f}); NEE may not be firing"), MeanLuma);
-            PathTracePass->Shutdown();
-            return false;
-        }
-
+        // Structural quality gate.
+        //
+        // The historical gate only checked mean luminance. That passes on pure
+        // white noise: a 2-sample frame measures mean 0.63 and a converged frame
+        // 0.85, but the 2-sample frame has lag-1 correlation 0.13 versus 0.92.
+        // We therefore require spatial structure, scene layout, convergence, and
+        // (when the CPU reference is available) structural agreement with it.
+        //
+        // Readbacks must happen before Shutdown(), which releases the textures.
+        const float MeanLuma = PathTracePass->ComputeOutputMeanLuminance();
+        const hlvm::TestImageMetrics::FImageMetrics Metrics = PathTracePass->ComputeDisplayMetrics();
+        const float ReferenceCorrelation = PathTracePass->ComputeReferenceCorrelation();
         PathTracePass->Shutdown();
 
-        HLVM_LOG(LogTest, info, TXT("Path Trace GI Test completed successfully!"));
+        HLVM_LOG(LogTest, info, TXT("PathTraceGI output mean luminance: {:.4f}"), MeanLuma);
+        HLVM_LOG(LogTest, info,
+            TXT("PathTraceGI gate: mean={:.4f} std={:.4f} lag1={:.4f} lag1v={:.4f} hf={:.4f} sat={:.4f} refCorr={:.4f}"),
+            Metrics.Mean, Metrics.StdDev, Metrics.Lag1, Metrics.Lag1Vertical, Metrics.HighFreqShare,
+            Metrics.SaturatedFraction, ReferenceCorrelation);
+
+        hlvm::TestImageMetrics::FThresholds Thresholds;
+        Thresholds.MinMean = 0.01f;
+        Thresholds.MinStdDev = 0.02f;
+        Thresholds.MinLag1 = 0.30f;
+        Thresholds.MinLag1Vertical = 0.30f;
+        Thresholds.MaxHighFreqShare = 0.75f;
+        Thresholds.MaxSaturatedFraction = 0.50f;
+
+        const hlvm::TestImageMetrics::FGateVerdict Verdict =
+            hlvm::TestImageMetrics::Evaluate(Metrics, Thresholds);
+        if (!Verdict.bPass)
+        {
+            HLVM_LOG(LogTest, err, TXT("Structural gate failed: {}"),
+                FString(TO_TCHAR_CSTR(Verdict.Reason)));
+            return false;
+        }
+
+        // Scene layout is supplied by the test, not baked into the metric
+        // library. Cornell box: left wall red-dominant, right wall green-dominant.
+        const hlvm::TestImageMetrics::FGateVerdict LayoutVerdict =
+            hlvm::TestImageMetrics::EvaluateLayout(Metrics, hlvm::TestImageMetrics::ESceneLayout::CornellBox);
+        if (!LayoutVerdict.bPass)
+        {
+            HLVM_LOG(LogTest, err,
+                TXT("Scene layout gate failed: {} (left=({:.3f},{:.3f},{:.3f}) right=({:.3f},{:.3f},{:.3f}))"),
+                FString(TO_TCHAR_CSTR(LayoutVerdict.Reason)),
+                Metrics.Regions.Left[0], Metrics.Regions.Left[1], Metrics.Regions.Left[2],
+                Metrics.Regions.Right[0], Metrics.Regions.Right[1], Metrics.Regions.Right[2]);
+            return false;
+        }
+
+        // Convergence: more accumulated frames must reduce per-pixel noise.
+        if (PathTracePass->HasEarlyDisplayMetrics())
+        {
+            const hlvm::TestImageMetrics::FImageMetrics& Early = PathTracePass->GetEarlyDisplayMetrics();
+            HLVM_LOG(LogTest, info,
+                TXT("Convergence: early(f4) lag1={:.4f} lag1v={:.4f} hf={:.4f} -> final lag1={:.4f} lag1v={:.4f} hf={:.4f}"),
+                Early.Lag1, Early.Lag1Vertical, Early.HighFreqShare,
+                Metrics.Lag1, Metrics.Lag1Vertical, Metrics.HighFreqShare);
+            if (Metrics.Lag1 <= Early.Lag1 || Metrics.Lag1Vertical <= Early.Lag1Vertical ||
+                Metrics.HighFreqShare >= Early.HighFreqShare)
+            {
+                HLVM_LOG(LogTest, err,
+                    TXT("Convergence gate failed: noise did not decrease with accumulation"));
+                return false;
+            }
+        }
+        else if (PathTracePass->GetAccumTargetFrames() >= 4)
+        {
+            // A multi-frame run is required to have an early sample; skipping
+            // this check would silently accept a frame that never converged.
+            HLVM_LOG(LogTest, err,
+                TXT("Convergence gate failed: no early metrics captured for a {}-frame run"),
+                PathTracePass->GetAccumTargetFrames());
+            return false;
+        }
+        else
+        {
+            HLVM_LOG(LogTest, warn,
+                TXT("Convergence check skipped (accumulation shorter than 4 frames)"));
+        }
+
+        // Reference agreement is only available when the CPU reference was
+        // generated (HLVM_DUMP_PTGI or HLVM_PT_CPU_REF). Branch on the
+        // reference's presence, not on the correlation value: a wrong scene
+        // with correlation 0 must fail, not look like "no reference".
+        if (PathTracePass->HasCPUReference())
+        {
+            if (ReferenceCorrelation < 0.40f)
+            {
+                HLVM_LOG(LogTest, err,
+                    TXT("Reference gate failed: structural correlation {:.4f} < 0.40"),
+                    ReferenceCorrelation);
+                return false;
+            }
+        }
+        else
+        {
+            HLVM_LOG(LogTest, warn, TXT("Reference correlation skipped (no CPU reference generated)"));
+        }
+
+        HLVM_LOG(LogTest, info, TXT("Path Trace GI Test completed successfully (structural gate passed)!"));
         return true;
     }
     catch (const std::exception& e)

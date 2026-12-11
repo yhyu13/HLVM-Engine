@@ -87,10 +87,10 @@ public:
 	 * Pop tasks with specific priority
 	 */
 	template <bool bTryPop = true>
-	bool PopFront(ETaskPriority Priority, TaskType& Task, std::chrono::milliseconds Timeout = std::chrono::milliseconds::zero()) noexcept
+	bool PopFront(ETaskPriority Priority, TaskType& Task) noexcept
 	{
 		auto& Queue = mTaskQueues[E2VALUE(Priority)];
-		if (Queue.template PopFront<bTryPop>(Task, Timeout))
+		if (Queue.template PopFront<bTryPop>(Task))
 		{
 			return true;
 		}

@@ -135,9 +135,12 @@ namespace GI
 
         nvrhi::ShaderLibraryHandle ShaderLibrary;
         FRayTracingPipeline RTPipeline;          // RT pipeline wrapper (owns shader table + binding layout)
-        nvrhi::BindingLayoutHandle BindingLayout; // cached from RTPipeline for per-frame binding set creation
-        // 2026-08-16 (six-role-pipeline v2): v22 split reverted. SRV + UAV
-        // share a single binding set. UAVBindingLayout is removed.
+        // 2026-09-13: single merged set-0 layout (SRV + UAV). The v22/v248
+        // two-layout split mismatched the shaders, which declare UAVs in the
+        // default register space (set 0, u0 -> binding 384 via URegShift) —
+        // every RT pipeline creation failed validation with "Set 0, Binding
+        // 384 not declared" and UAV writes were silently dropped.
+        nvrhi::BindingLayoutHandle BindingLayout;     // merged SRV+UAV, set 0
         nvrhi::BufferHandle ConstantBuffer;
         nvrhi::BufferHandle LightsBuffer;      // internal lights buffer (synthesized if Desc.LightsBuffer is null)
         uint32_t            LightsCount = 0;

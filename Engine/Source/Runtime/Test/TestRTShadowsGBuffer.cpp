@@ -13,6 +13,7 @@
  */
 
 #include "Test.h"
+#include "Test/ImageMetrics.h"
 #include "Renderer/DeviceManager.h"
 #include "Renderer/RHI/Object/Buffer.h"
 #include "Renderer/Common/FBindingCache.h"
@@ -750,6 +751,56 @@ public:
         GBufferLinearSampler = nullptr;
     }
 
+    // Read back the final HDR display for the structural gate.
+    // Call after RunMessageLoop() and before Shutdown(). bForceBlack is a
+    // negative-control hook for proving the gate rejects a black frame.
+    bool ReadbackDisplay(std::vector<float>& OutPixels, uint32_t& OutWidth, uint32_t& OutHeight,
+        bool bForceBlack = false)
+    {
+        OutPixels.clear();
+        OutWidth = LastWidth;
+        OutHeight = LastHeight;
+        if (!NvrhiDevice || !HDRTexture || !StagingTexture || OutWidth == 0 || OutHeight == 0)
+        {
+            return false;
+        }
+
+        nvrhi::CommandListHandle Cmd = NvrhiDevice->createCommandList();
+        Cmd->open();
+        Cmd->setTextureState(HDRTexture, nvrhi::AllSubresources, nvrhi::ResourceStates::CopySource);
+        nvrhi::TextureSlice Slice = {};
+        Slice.width = OutWidth;
+        Slice.height = OutHeight;
+        Slice.depth = 1;
+        Cmd->copyTexture(StagingTexture.Get(), Slice, HDRTexture.Get(), Slice);
+        Cmd->close();
+        NvrhiDevice->executeCommandList(Cmd);
+        NvrhiDevice->waitForIdle();
+
+        size_t RowPitch = 0;
+        void* Mapped = NvrhiDevice->mapStagingTexture(
+            StagingTexture.Get(), Slice, nvrhi::CpuAccessMode::Read, &RowPitch);
+        if (!Mapped)
+        {
+            return false;
+        }
+
+        OutPixels.resize(static_cast<size_t>(OutWidth) * OutHeight * 4);
+        const uint8_t* SrcRow = reinterpret_cast<const uint8_t*>(Mapped);
+        for (uint32_t y = 0; y < OutHeight; ++y)
+        {
+            const float* Src = reinterpret_cast<const float*>(
+                SrcRow + static_cast<size_t>(OutHeight - 1 - y) * RowPitch);
+            float* Dst = OutPixels.data() + static_cast<size_t>(y) * OutWidth * 4;
+            for (uint32_t i = 0; i < OutWidth * 4; ++i)
+            {
+                Dst[i] = bForceBlack ? 0.0f : Src[i];
+            }
+        }
+        NvrhiDevice->unmapStagingTexture(StagingTexture.Get());
+        return true;
+    }
+
     virtual void Animate(float fElapsedTimeSeconds) override
     {
         FrameCount++;
@@ -1286,9 +1337,45 @@ RECORD_BOOL(test_RTShadowsGBuffer)
 
         DeviceManager->RunMessageLoop();
 
+        // Structural gate: read the final display before Shutdown releases it.
+        std::vector<float> GatePixels;
+        uint32_t GateWidth = 0;
+        uint32_t GateHeight = 0;
+        const bool bForceBlack = std::getenv("HLVM_RTSHADOWS_FORCE_BLACK") != nullptr;
+        const bool bReadbackOk = RTPass->ReadbackDisplay(GatePixels, GateWidth, GateHeight, bForceBlack);
         RTPass->Shutdown();
 
-        HLVM_LOG(LogTest, info, TXT("Test completed successfully!"));
+        if (!bReadbackOk)
+        {
+            HLVM_LOG(LogTest, err, TXT("RTShadowsGBuffer structural gate: display readback failed"));
+            return false;
+        }
+
+        hlvm::TestImageMetrics::FImageMetrics Metrics;
+        hlvm::TestImageMetrics::Compute(GatePixels.data(), GateWidth, GateHeight, Metrics);
+        HLVM_LOG(LogTest, info,
+            TXT("RTShadowsGBuffer gate: mean={:.4f} std={:.4f} lag1={:.4f} lag1v={:.4f} hf={:.4f} sat={:.4f} ({}x{})"),
+            Metrics.Mean, Metrics.StdDev, Metrics.Lag1, Metrics.Lag1Vertical, Metrics.HighFreqShare,
+            Metrics.SaturatedFraction, GateWidth, GateHeight);
+
+        hlvm::TestImageMetrics::FThresholds Thresholds;
+        Thresholds.MinMean = 0.01f;
+        Thresholds.MinStdDev = 0.02f;
+        Thresholds.MinLag1 = 0.30f;
+        Thresholds.MinLag1Vertical = 0.30f;
+        Thresholds.MaxHighFreqShare = 0.75f;
+        Thresholds.MaxSaturatedFraction = 0.50f;
+
+        const hlvm::TestImageMetrics::FGateVerdict Verdict =
+            hlvm::TestImageMetrics::Evaluate(Metrics, Thresholds);
+        if (!Verdict.bPass)
+        {
+            HLVM_LOG(LogTest, err, TXT("RTShadowsGBuffer structural gate failed: {}"),
+                FString(TO_TCHAR_CSTR(Verdict.Reason)));
+            return false;
+        }
+
+        HLVM_LOG(LogTest, info, TXT("Test completed successfully (structural gate passed)!"));
         return true;
     }
     catch (const std::exception& e)

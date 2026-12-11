@@ -59,6 +59,7 @@ class TConcurrentQueue
 {
 #define QUEUE_IS_MP (Mode == EConcurrentQueueMode::Mpsc || Mode == EConcurrentQueueMode::Mpmc)
 #define QUEUE_IS_SC (Mode == EConcurrentQueueMode::Mpsc || Mode == EConcurrentQueueMode::Spsc)
+#define QUEUE_IS_MC (Mode == EConcurrentQueueMode::Mpmc)
 	/*
 	 *  Concurrent Queue : Emulation
 	 *  mHead = mTail
@@ -158,45 +159,159 @@ public:
 	/**
 	 * This is not atomic! Use with caution!
 	 * Also make sure that the queue is not empty before calling this function.
+	 * Mpmc note: the returned T& escapes the pop lock — another consumer can
+	 * still pop/free that node after this call returns. Callers must ensure
+	 * single-consumer context or external synchronization.
 	 * @return T&
 	 */
 	T& PeekFront() noexcept
 	{
-		HLVM_ASSERT_F(mTail->mNextNode, TXT("Queue Tail is null"));
-		return mTail->mNextNode->mItem;
+		if constexpr (QUEUE_IS_MC)
+		{
+			FPopSpinGuard PopGuard(mPopSpin);
+			HLVM_ASSERT_F(mTail->mNextNode, TXT("Queue Tail is null"));
+			return mTail->mNextNode->mItem;
+		}
+		else
+		{
+			HLVM_ASSERT_F(mTail->mNextNode, TXT("Queue Tail is null"));
+			return mTail->mNextNode->mItem;
+		}
 	}
 
 	/**
 	 * @tparam bTryPop No blocking and will return false on empty, otherwise return poped result.
+	 *
+	 * Mpmc mode serializes consumers on mPopMutex: the previous CAS-based pop
+	 * let one consumer free (deallocate) nodes another consumer was about to
+	 * dereference — use-after-free, reproduced as TestParallel segfaults under
+	 * parallel load (docs/P0_R2_BASELINE_2026-09-03.md P0-R2-2). Push stays
+	 * lock-free; only the consumer side takes the lock.
 	 */
 	template <bool bTryPop = true>
 	bool PopFront(T& ret) noexcept
 	{
-		while (IsEmpty() && !bStopFlagByUser)
+		if constexpr (QUEUE_IS_MC)
 		{
-			/**
-			 * If only try pop, we should immediate exit with false on empty queue
-			 */
-			if constexpr (bTryPop)
+			for (;;)
 			{
-				return false;
-			}
-			else
-			{
-				// Yield and then block until task queue is not empty
-				std::this_thread::yield();
+				// Advisory pre-check without taking the spin lock: keeps the
+				// drain-tail spin RMW-free. The authoritative emptiness check
+				// is the locked one below.
+				if constexpr (bCountSize)
 				{
-					std::unique_lock<std::mutex> lock(mMutex);
-					mCV.wait(lock, [] {
-						return true;
-					});
+					if (mCount.load(std::memory_order_relaxed) == 0)
+					{
+						if constexpr (bTryPop)
+						{
+							return false;
+						}
+					}
+				}
+				QueueNodeType* NodeToFree = nullptr;
+				{
+					// Critical section kept minimal: swap + move only. The old
+					// dummy node becomes unreachable once mTail advances (see
+					// the MS-queue argument in the class comment), so its
+					// destruction/deallocation happens AFTER the unlock —
+					// otherwise allocator work serializes across consumers.
+					FPopSpinGuard PopGuard(mPopSpin);
+					if (QueueNodeType* PopedNode = mTail->mNextNode)
+					{
+						NodeToFree = mTail;
+						mTail = PopedNode;
+
+						if constexpr (std::is_move_constructible_v<T>)
+						{
+							ret = MoveTemp(PopedNode->mItem);
+						}
+						else if constexpr (std::is_copy_constructible_v<T>)
+						{
+							ret = CopyTemp(PopedNode->mItem);
+						}
+						else
+						{
+							HLVM_ASSERT_F(false, TXT("Type {} must be move or copy constructible"), TO_TCHAR_CSTR(typeid(T).name()));
+						}
+					}
+				}
+				if (NodeToFree)
+				{
+					std::destroy_at(NodeToFree);
+					Mallocator.deallocate(NodeToFree);
+
+					if constexpr (bCountSize)
+					{
+						mCount.fetch_sub(1, std::memory_order_relaxed);
+					}
+					return true;
+				}
+				// Queue empty at this instant (pop lock released)
+
+				if constexpr (bTryPop)
+				{
+					return false;
+				}
+				else
+				{
+					// Contract: SignalStop is called only after all pushes finished,
+					// so empty + stop means nothing more will arrive.
+					if (bStopFlagByUser)
+					{
+						return false;
+					}
+					std::this_thread::yield();
+					{
+						// Register as a waiter BEFORE re-checking emptiness, so a
+						// producer that linked a node but read waiters==0 just
+						// before our increment is caught by the re-check below.
+						std::unique_lock<std::mutex> CvLock(mMutex);
+						mNumWaiters.fetch_add(1, std::memory_order_acq_rel);
+						for (;;)
+						{
+							bool bEmptyNow;
+							{
+								FPopSpinGuard PopGuard(mPopSpin);
+								bEmptyNow = (mTail->mNextNode == nullptr);
+							}
+							if (!bEmptyNow || bStopFlagByUser)
+							{
+								break;
+							}
+							mCV.wait(CvLock);
+						}
+						mNumWaiters.fetch_sub(1, std::memory_order_acq_rel);
+					}
 				}
 			}
 		}
-
-		if (QueueNodeType* PopedNode = mTail->mNextNode)
+		else
 		{
-			if constexpr (QUEUE_IS_SC)
+			while (IsEmpty() && !bStopFlagByUser)
+			{
+				/**
+				 * If only try pop, we should immediate exit with false on empty queue
+				 */
+				if constexpr (bTryPop)
+				{
+					return false;
+				}
+				else
+				{
+					// Yield and then block until task queue is not empty
+					std::this_thread::yield();
+					{
+						std::unique_lock<std::mutex> lock(mMutex);
+						mNumWaiters.fetch_add(1, std::memory_order_acq_rel);
+						mCV.wait(lock, [] {
+							return true;
+						});
+						mNumWaiters.fetch_sub(1, std::memory_order_acq_rel);
+					}
+				}
+			}
+
+			if (QueueNodeType* PopedNode = mTail->mNextNode)
 			{
 				// Step1 swap tail pointer
 				QueueNodeType* old_tail = mTail;
@@ -226,62 +341,54 @@ public:
 				}
 				return true;
 			}
-			else
-			{
-				QueueNodeType* old_tail = mTail;
-				// Step1 swap tail pointer
-				if (old_tail->mNextNode == PopedNode
-					&& FGenericPlatformAtomicPointer::AtomicCompareExchange(&mTail, &old_tail, PopedNode))
-				{
-					// Step2 assign value
-					if constexpr (std::is_move_constructible_v<T>)
-					{
-						ret = MoveTemp(PopedNode->mItem);
-					}
-					else if (std::is_copy_constructible_v<T>)
-					{
-						ret = CopyTemp(PopedNode->mItem);
-					}
-					else
-					{
-						HLVM_ASSERT_F(false, TXT("Type {} must be move or copy constructible"), TO_TCHAR_CSTR(typeid(T).name()));
-					}
 
-					// Step3 delete old tail
-					std::destroy_at(old_tail);
-					Mallocator.deallocate(old_tail);
-
-					if constexpr (bCountSize)
-					{
-						mCount.fetch_sub(1, std::memory_order_relaxed);
-					}
-					return true;
-				}
-			}
+			/**
+			 * return false on empty queue
+			 */
+			return false;
 		}
-
-		/**
-		 * return false on empty queue
-		 */
-		return false;
 	}
 
 	/**
-	 * This method is not for stopping criteria,
-	 * User should use while(!Queue.ShouldStopPop()) to check queue should pop or not.
+	 * Advisory emptiness check — in Mpmc mode it is serialized on mPopMutex so
+	 * the mTail deref cannot race a concurrent pop's deallocation, but the
+	 * result can go stale the instant the lock is released. Do not use as a
+	 * stopping criterion; use ShouldStopPop().
 	 */
 	bool IsEmpty() const noexcept
 	{
-		return mTail->mNextNode == nullptr;
+		// bCountSize fast path: a pure atomic load with no node dereference —
+		// no UAF window and no RMW traffic, so drain-tail spins stay cheap.
+		// Advisory either way (a push links its node before incrementing).
+		if constexpr (bCountSize)
+		{
+			return mCount.load(std::memory_order_relaxed) == 0;
+		}
+		else if constexpr (QUEUE_IS_MC)
+		{
+			FPopSpinGuard PopGuard(mPopSpin);
+			return mTail->mNextNode == nullptr;
+		}
+		else
+		{
+			return mTail->mNextNode == nullptr;
+		}
 	}
 
 	/**
-	 * This method is not for stopping criteria,
-	 * User should use while(!Queue.ShouldStopPop()) to check queue should pop or not.
+	 * Advisory check, same Mpmc caveats as IsEmpty().
 	 */
 	bool NumGreaterThanOne() const noexcept
 	{
-		return mTail->mNextNode != nullptr && mTail->mNextNode->mNextNode != nullptr;
+		if constexpr (QUEUE_IS_MC)
+		{
+			FPopSpinGuard PopGuard(mPopSpin);
+			return mTail->mNextNode != nullptr && mTail->mNextNode->mNextNode != nullptr;
+		}
+		else
+		{
+			return mTail->mNextNode != nullptr && mTail->mNextNode->mNextNode != nullptr;
+		}
 	}
 
 	/**
@@ -302,6 +409,12 @@ public:
 	void SignalStop() noexcept
 	{
 		bStopFlagByUser = true;
+		// Wake blocking poppers so they can observe the stop flag — without
+		// this, a consumer asleep in mCV.wait() would never wake to see it.
+		{
+			std::lock_guard<std::mutex> CvLock(mMutex);
+		}
+		mCV.notify_all();
 	}
 
 	/**
@@ -345,7 +458,18 @@ private:
 			mCount.fetch_add(1, std::memory_order_relaxed);
 		}
 
-		mCV.notify_one(); // Notify the poping thread
+		// Notify only when someone can actually be asleep: touching mMutex
+		// before notify_one() guarantees the signal lands on a fully-registered
+		// waiter (wait() releases mMutex and blocks atomically), but costs a
+		// lock per push — the waiter counter keeps try-pop-only workloads
+		// (e.g. the thread pool) at zero push-side overhead.
+		if (mNumWaiters.load(std::memory_order_acquire) > 0)
+		{
+			{
+				std::lock_guard<std::mutex> CvLock(mMutex);
+			}
+			mCV.notify_one(); // Notify the poping thread
+		}
 	}
 
 private:
@@ -357,9 +481,41 @@ private:
 	/** mMutex for blocking pop. */
 	std::mutex				mMutex;
 	std::condition_variable mCV;
+	/** Number of consumers currently blocked on mCV (gates push-side notify). */
+	std::atomic<TINT32> mNumWaiters{ 0 };
+
+	/**
+	 * Serializes consumers in Mpmc mode (see PopFront). A spinlock, not a
+	 * std::mutex: the critical section is nanoseconds (pointer swap + move +
+	 * free), so futex-based locking costs 4x the whole queue benchmark while
+	 * an uncontended test_and_set is a single atomic op. Unused in SC modes.
+	 */
+	mutable std::atomic_flag mPopSpin = ATOMIC_FLAG_INIT;
+
+	/** RAII guard for mPopSpin. */
+	struct FPopSpinGuard
+	{
+		explicit FPopSpinGuard(std::atomic_flag& Flag) noexcept
+			: mFlag(Flag)
+		{
+			while (mFlag.test_and_set(std::memory_order_acquire))
+			{
+				// Spin-read first to avoid hammering the cacheline with RMWs
+				while (mFlag.test(std::memory_order_relaxed))
+				{
+				}
+			}
+		}
+		~FPopSpinGuard() noexcept
+		{
+			mFlag.clear(std::memory_order_release);
+		}
+		NOCOPYMOVE(FPopSpinGuard);
+		std::atomic_flag& mFlag;
+	};
 
 	/** Whether the queue is quit by user. */
-	volatile bool bStopFlagByUser{ false };
+	std::atomic<bool> bStopFlagByUser{ false };
 
 	/** Size of the queue. */
 	std::atomic_uint_fast32_t mCount{ 0 };
@@ -368,5 +524,6 @@ private:
 
 #undef QUEUE_IS_MP
 #undef QUEUE_IS_SC
+#undef QUEUE_IS_MC
 };
 #undef QUEUE_NEXT_NODE_USE_ATOMIC_PTR

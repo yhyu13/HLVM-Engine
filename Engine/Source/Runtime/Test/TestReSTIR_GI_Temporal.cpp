@@ -72,6 +72,7 @@
 #include "Renderer/ShaderMake/ShaderBlob.h"
 #include "Platform/FileSystem/Path.h"
 #include "Image/FImageDump.h"
+#include "Test/ImageMetrics.h"
 #include <chrono>
 #include <numeric>
 #include <parallel_hashmap/phmap.h>
@@ -3409,6 +3410,22 @@ private:
         LogFloatStats(Name, Pixels);
     }
 
+public:
+    // Structural validation hook for the test harness. Reads back the final
+    // display texture and reports its real dimensions (half-res paths exist).
+    bool ReadbackDisplayForValidation(std::vector<float>& OutPixels,
+                                      uint32_t& OutWidth, uint32_t& OutHeight)
+    {
+        if (!DisplayTexture)
+        {
+            return false;
+        }
+        const nvrhi::TextureDesc Desc = DisplayTexture->getDesc();
+        OutWidth = Desc.width;
+        OutHeight = Desc.height;
+        return ReadbackTextureFloats(DisplayTexture, OutPixels);
+    }
+
 private:
     // ---- Members -----------------------------------------------------------
     nvrhi::IDevice*              NvrhiDevice = nullptr;
@@ -3600,6 +3617,43 @@ RECORD_BOOL(test_ReSTIR_GI_Temporal)
         }).detach();
 
         DeviceManager->RunMessageLoop();
+
+        // Structural validation. Historically this test returned true
+        // unconditionally, so a black or noise-only display still counted as a
+        // pass. Measure the final display and fail on a non-image.
+        std::vector<float> DisplayPixels;
+        uint32_t DisplayWidth = 0;
+        uint32_t DisplayHeight = 0;
+        if (RTPass->ReadbackDisplayForValidation(DisplayPixels, DisplayWidth, DisplayHeight))
+        {
+            hlvm::TestImageMetrics::FImageMetrics Metrics;
+            hlvm::TestImageMetrics::Compute(DisplayPixels.data(), DisplayWidth, DisplayHeight, Metrics);
+            HLVM_LOG(LogTest, info,
+                TXT("ReSTIR display metrics: mean={:.4f} std={:.4f} lag1={:.4f} lag1v={:.4f} hf={:.4f} sat={:.4f} ({}x{})"),
+                Metrics.Mean, Metrics.StdDev, Metrics.Lag1, Metrics.Lag1Vertical, Metrics.HighFreqShare,
+                Metrics.SaturatedFraction, DisplayWidth, DisplayHeight);
+
+            // The denoised display is a real image; require it to stay one.
+            // Fail closed: a readback failure used to skip the gate and let a
+            // black/absent display count as a pass.
+            hlvm::TestImageMetrics::FThresholds Thresholds;
+            Thresholds.MinLag1 = 0.60f;
+            Thresholds.MinLag1Vertical = 0.60f;
+            Thresholds.MaxHighFreqShare = 0.40f;
+            const hlvm::TestImageMetrics::FGateVerdict Verdict =
+                hlvm::TestImageMetrics::Evaluate(Metrics, Thresholds);
+            if (!Verdict.bPass)
+            {
+                HLVM_LOG(LogTest, err, TXT("ReSTIR structural gate failed: {}"),
+                    FString(TO_TCHAR_CSTR(Verdict.Reason)));
+                return false;
+            }
+        }
+        else
+        {
+            HLVM_LOG(LogTest, err, TXT("ReSTIR display readback failed; structural gate cannot run"));
+            return false;
+        }
     }
     catch (const std::exception& e)
     {
