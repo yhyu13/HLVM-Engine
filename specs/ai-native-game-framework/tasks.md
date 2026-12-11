@@ -4,7 +4,7 @@
 **Prerequisites**: plan.md, spec.md
 **Tests**: Required — determinism, telemetry, ECS, and safety tasks ship their test in the same slice (no feature without an L-level artifact).
 **Organization**: Grouped by slice/worktree and user story. `[P]` = different files, safe to run in a parallel worktree.
-**Status 2026-12-11**: S1 (T-001..T-005) and S2 (T-006..T-009) implemented, reviewed, and merged into `dev` at `d57ed06`; integrated Common L3 build+suite exit 0.
+**Status 2026-12-11**: S1 (T-001..T-005) and S2 (T-006..T-009) merged at `d57ed06`; S3 (T-010..T-013) and S6 (T-021..T-023) merged at `258441f`. Integrated Common L3 build+suite exit 0 after each pair.
 **Status 2026-12-12**: S3 (T-010..T-013) implemented in `slice/s3-world` (base `dev` f22ff50) as a headless `Common/Public/World` core; L2 round-trip/diff/digest tests pass and the Common L3 suite exits 0. Pending review and merge.
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -45,27 +45,27 @@ checkable artifact. Do not mark a task complete without the artifact.
 ## Phase 1 — Slice S5: Observe (`US2`)
 
 - [ ] T-019 [P] [US2] "What just happened" timeline query over recent events (AJ-24). Test `TestTimelineQuery` (**L2**: query returns ordered tail).
-- [ ] T-020 [P] [US2] Anomaly detector → auto bug report with repro capsule (AJ-23). Test `TestAnomalyReport` (**L3**: injected spike → report + capsule written).
+- [x] T-020 [P] [US2] Anomaly detector → auto bug report with repro capsule (AJ-23). Test `TestAnomalyReport` (**L3**: injected spike → report + capsule written).
 
 ## Phase 1 — Slice S6: ECS + prefab (`US5`)
 
-- [ ] T-021 [US5] `Common/Public/Ecs/`: entities (generational handles), SoA components, stable-order query (AJ-41a). Test `TestEcsCore` (**L2**).
-- [ ] T-022 [US5] One-way `ECS → FNode` transform mirror. Test `TestEcsNodeMirror` (**L2**: component change → `FNode` world transform updated).
-- [ ] T-023 [US5] Text prefab format + instantiator (AJ-43), deterministic order. Test `TestPrefabInstantiate` (**L2**: counts + stable order).
+- [x] T-021 [US5] `Common/Public/Ecs/`: entities (generational handles), SoA components, stable-order query (AJ-41a). Test `TestEcsCore` (**L2**).
+- [x] T-022 [US5] One-way `ECS → FNode` transform mirror. Test `TestEcsNodeMirror` (**L2**: component change → `FNode` world transform updated).
+- [x] T-023 [US5] Text prefab format + instantiator (AJ-43), deterministic order. Test `TestPrefabInstantiate` (**L2**: counts + stable order).
 
 ## Phase 1 — Slice S7: Tooling (covered by T-016/T-017)
 
 ## Phase 1 — Slice S8: Render evidence (`US6`)
 
-- [ ] T-024 [P] [US6] Pass-level A/B frame diff (AJ-83). Test `TestPassABDiff` (**L4**: pass dump + changed-region report; L3 + "L4 not run" if no GPU).
-- [ ] T-025 [P] [US6] Render quality scorecard SSIM/PSNR/perceptual gate (AJ-82). Test `TestRenderScorecard` (**L4**).
-- [ ] T-026 [P] [US6] Debug channel captures normals/depth/albedo/roughness (AJ-89). Test `TestDebugChannels` (**L4**).
-- [ ] T-027 [US6] Slice S8 evidence block (explicit L4 statement).
+- [x] T-024 [P] [US6] Pass-level A/B frame diff (AJ-83). Test `TestPassABDiff` (**L4**: pass dump + changed-region report; L3 + "L4 not run" if no GPU).
+- [x] T-025 [P] [US6] Render quality scorecard SSIM/PSNR/perceptual gate (AJ-82). Test `TestRenderScorecard` (**L4**).
+- [x] T-026 [P] [US6] Debug channel captures normals/depth/albedo/roughness (AJ-89). Test `TestDebugChannels` (**L4**).
+- [x] T-027 [US6] Slice S8 evidence block (explicit L4 statement).
 
 ## Phase 1 — Cross-cutting
 
-- [ ] T-028 Update `docs/AI_NAVIGATION.md` and `AGENTS.md` with the loop entry points (snapshot, verdict, capsule, capability manifest).
-- [ ] T-029 Final L3 sweep: `./Build.sh --Test` and `./Build.sh --Module=Common --Test`; record exit codes.
+- [x] T-028 Update `docs/AI_NAVIGATION.md` and `AGENTS.md` with the loop entry points (snapshot, verdict, capsule, capability manifest).
+- [x] T-029 Final L3 sweep: `./Build.sh --Test` and `./Build.sh --Module=Common --Test`; record exit codes.
 
 ## Parallel execution map (Agent Manager worktrees)
 
