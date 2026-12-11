@@ -583,6 +583,24 @@ Output goes to `Engine/Source/Runtime/Test/<TestName>_Data/` (or `--DumpDir`) wi
 
 ---
 
+## AI-Native Loop Entry Points
+
+Observe → act → prove → reproduce is headless Common code plus a thin Runtime
+render layer (spec: `specs/ai-native-game-framework/`).
+
+| Stage | Entry point |
+|---|---|
+| Determinism | `Engine/Source/Common/Public/Determinism/` (SimClock, RngStreamGraph, DeterministicScheduler, TickHash) |
+| World state | `Engine/Source/Common/Public/World/` (WorldSnapshot, SnapshotDiff, ObservationDigest) |
+| Telemetry + verdicts | `Engine/Source/Common/Public/Telemetry/` (EventStream, TestVerdict); `Scripts/ai_tools/capabilities.json` |
+| Replay + capsule | `Engine/Source/Common/Public/Replay/` (InputReplay, ReproCapsule) |
+| Patch gate / rollback | `Scripts/ai_tools/patch_gate.py`, `Scripts/ai_tools/auto_rollback.py` |
+| Observe | `Engine/Source/Common/Public/Observe/` (TimelineQuery, AnomalyReport) |
+| Gameplay data | `Engine/Source/Common/Public/Ecs/` (EcsWorld, Prefab); `Engine/Source/Runtime/Public/Renderer/SceneGraph/EcsNodeMirror.h` |
+| Render evidence | `Engine/Source/Runtime/Public/Image/` (FPassABDiff, FRenderScorecard, FTextureReadback, FRenderEvidenceBundle) |
+
+Dependency state: `Engine/Scripts/deps/deps_doctor.sh` (see `docs/DEPENDENCY_BRACING.md`).
+
 ## Key Files
 
 | File | Purpose |

@@ -20,5 +20,6 @@ Rules:
 - Test names map to `Engine/Source/{Common,Runtime}/Test/*.cpp`; `./Build.sh --Target=<Name>` validates the name and fails fast on typos.
 - Run the module-specific runner: `./Build.sh --Config=Debug --Test` for Runtime and `./Build.sh --Module=Common --Config=Debug --Test` for Common. A bare `ctest` from `Engine/Source/Runtime/Build/Debug` also picks up Common tests with the Runtime `GExecutablePath`; `TestLuajit` aborts and can hang the run (CE-F13 in `docs/CORE_ENGINE_REVIEW_2026-11-09.md`).
 - `Build.sh --Test` runs up to four tests in parallel and decides success by grepping each log for `100% tests passed`. Under load it can report a false failure (observed for `TestSceneGraphSimple`); rerun the named test alone and record both results until CE-F07 is fixed.
+- *Observed again 2026-12-12 (CE-F07 still open):* two consecutive full Common runs aborted a different single test each time (`TestEcsCore`, then `TestEventStream`) with an empty per-test log; both pass alone at `--TestRepeatNum=2`. Treat one unrelated abort as the known parallel-runner flake, verify the named test alone, and record both. TODO: fix the `Build.sh` test runner to isolate per-test temp state or serialize the aborting tests.
 
 `DELETED-ON-PURPOSE`: no lint or static-analysis stage is configured in this repository. Do not invent one in a PR; add it as its own issue if wanted.

@@ -138,3 +138,21 @@ Default: do not ask. The user explicitly authorized autonomous execution on 2026
 - Data-loss risk (deletes, force-pushes)
 
 For minor decisions, pick the HLVM-style-consistent option and document it in your commit message.
+
+## AI-native loop entry points (2026-12-12)
+
+Observe → act → prove → reproduce, as headless Common code plus a Runtime render layer. Spec: `specs/ai-native-game-framework/`.
+
+| Stage | Where |
+|---|---|
+| Determinism (clock, RNG streams, replay scheduler, tick hash) | `Engine/Source/Common/Public/Determinism/` |
+| World snapshot, JSON diff, observation digest | `Engine/Source/Common/Public/World/` |
+| JSONL telemetry + machine verdicts | `Engine/Source/Common/Public/Telemetry/`; `Scripts/ai_tools/capabilities.json` |
+| Input replay + repro capsule | `Engine/Source/Common/Public/Replay/` |
+| Patch gate + auto-rollback | `Scripts/ai_tools/patch_gate.py`, `Scripts/ai_tools/auto_rollback.py` |
+| Timeline query + anomaly report | `Engine/Source/Common/Public/Observe/` |
+| ECS + text prefab + FNode mirror | `Engine/Source/Common/Public/Ecs/`, `Engine/Source/Runtime/Public/Renderer/SceneGraph/EcsNodeMirror.h` |
+| Render evidence (A/B diff, scorecard, channels) | `Engine/Source/Runtime/Public/Image/` |
+| Dependency state | `Engine/Scripts/deps/deps_doctor.sh`, `docs/DEPENDENCY_BRACING.md` |
+
+**Known issue (CE-F07):** the `Build.sh --Test` runner executes up to four tests in parallel and can abort one unrelated test with an empty log. Observed 2026-12-12 on `TestEcsCore` and `TestEventStream` (each passes alone at `--TestRepeatNum=2`). Verify the named test alone and record both; do not treat it as a code regression. Fixing the runner is an open TODO.
