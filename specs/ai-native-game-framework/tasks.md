@@ -4,6 +4,7 @@
 **Prerequisites**: plan.md, spec.md
 **Tests**: Required — determinism, telemetry, ECS, and safety tasks ship their test in the same slice (no feature without an L-level artifact).
 **Organization**: Grouped by slice/worktree and user story. `[P]` = different files, safe to run in a parallel worktree.
+**Status 2026-12-11**: S1 (T-001..T-005) and S2 (T-006..T-009) implemented, reviewed, and merged into `dev` at `d57ed06`; integrated Common L3 build+suite exit 0.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -12,18 +13,18 @@ checkable artifact. Do not mark a task complete without the artifact.
 
 ## Phase 1 — Slice S1: Determinism core (`US1`)
 
-- [ ] T-001 [US1] `Determinism/SimClock.h`: fixed-tick clock (tick index, fixed dt, seed); decouple from render frame. Test `TestDeterminismClock` (**L2**).
-- [ ] T-002 [US1] `Determinism/RngStreamGraph.h`: named streams derived from one root seed; extend `FDeterministicRng`. Test `TestRngStreams` (**L2**: same seed → same stream bytes).
-- [ ] T-003 [US1] Single-threaded deterministic replay mode flag in the sim loop (forces ordered job execution). Test `TestDeterministicScheduler` (**L2**).
-- [ ] T-004 [US1] `Determinism/TickHash.h`: per-tick 64-bit world hash over deterministic state. Test `TestTickHash` (**L2**: two runs identical; one param change diverges at first affected tick).
-- [ ] T-005 [US1] Slice S1 evidence block: commands, exit codes, hash equality line. (no separate test)
+- [x] T-001 [US1] `Determinism/SimClock.h`: fixed-tick clock (tick index, fixed dt, seed); decouple from render frame. Test `TestDeterminismClock` (**L2**).
+- [x] T-002 [US1] `Determinism/RngStreamGraph.h`: named streams derived from one root seed; extend `FDeterministicRng`. Test `TestRngStreams` (**L2**: same seed → same stream bytes).
+- [x] T-003 [US1] Single-threaded deterministic replay mode flag in the sim loop (forces ordered job execution). Test `TestDeterministicScheduler` (**L2**).
+- [x] T-004 [US1] `Determinism/TickHash.h`: per-tick 64-bit world hash over deterministic state. Test `TestTickHash` (**L2**: two runs identical; one param change diverges at first affected tick).
+- [x] T-005 [US1] Slice S1 evidence block: commands, exit codes, hash equality line. (no separate test)
 
 ## Phase 1 — Slice S2: Telemetry + verdicts (`US2`)
 
-- [ ] T-006 [P] [US2] `Telemetry/EventStream.h`: JSONL writer with correlation id + redaction of absolute paths. Test `TestEventStream` (**L2**: each line parses, no absolute path).
-- [ ] T-007 [P] [US2] `Telemetry/TestVerdict.h`: emit JSON/JUnit verdict (status, RECORD, seed, capsule, metrics, failure class) from the RECORD harness. Test `TestVerdictSchema` (**L2**: status matches exit code).
-- [ ] T-008 [P] [US2] `Scripts/ai_tools/gen_capabilities.py` + `capabilities.json`: ops/args/examples from CVars, passes, test names. Test `TestCapabilityManifest` (**L2**: parses, non-empty, schema versioned).
-- [ ] T-009 [US2] Slice S2 evidence block.
+- [x] T-006 [P] [US2] `Telemetry/EventStream.h`: JSONL writer with correlation id + redaction of absolute paths. Test `TestEventStream` (**L2**: each line parses, no absolute path).
+- [x] T-007 [P] [US2] `Telemetry/TestVerdict.h`: emit JSON/JUnit verdict (status, RECORD, seed, capsule, metrics, failure class) from the RECORD harness. Test `TestVerdictSchema` (**L2**: status matches exit code).
+- [x] T-008 [P] [US2] `Scripts/ai_tools/gen_capabilities.py` + `capabilities.json`: ops/args/examples from CVars, passes, test names. Test `TestCapabilityManifest` (**L2**: parses, non-empty, schema versioned).
+- [x] T-009 [US2] Slice S2 evidence block.
 
 ## Phase 1 — Slice S3: Snapshot + observation digest (`US3`)
 
