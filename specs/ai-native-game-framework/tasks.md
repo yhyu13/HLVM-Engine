@@ -7,6 +7,8 @@
 **Status 2026-12-11**: S1 (T-001..T-005) and S2 (T-006..T-009) merged at `d57ed06`; S3 (T-010..T-013) and S6 (T-021..T-023) merged at `258441f`. Integrated Common L3 build+suite exit 0 after each pair.
 **Status 2026-12-12**: S3 (T-010..T-013) implemented in `slice/s3-world` (base `dev` f22ff50) as a headless `Common/Public/World` core; L2 round-trip/diff/digest tests pass and the Common L3 suite exits 0. Pending review and merge.
 
+**Status 2026-12-12 (S4)**: S4 (T-014..T-018) implemented in `slice/s4-replay` (base `dev`) as a headless `Common/Public/Replay` core (L2) plus `Scripts/ai_tools/patch_gate.py` + `auto_rollback.py` with hermetic temp-repo L3 tests; Common L3 suite exits 0.
+
 ## Format: `[ID] [P?] [Story] Description`
 
 Every task names its verification level (L1–L4, per `docs/TESTING.md`) and the
@@ -36,11 +38,11 @@ checkable artifact. Do not mark a task complete without the artifact.
 
 ## Phase 1 — Slice S4: Replay + repro capsule (`US1`, `US2`)
 
-- [ ] T-014 [US1] Input record/replay with per-frame checksum. Test `TestReplayChecksum` (**L2**: recorded replay → checksums match).
-- [ ] T-015 [US2] `ReproCapsule` (`scene + inputs + seeds + build id`) writer + loader. Test `TestReproCapsule` (**L2**: capsule replays to the same verdict).
-- [ ] T-016 [US4] `Scripts/ai_tools/patch_gate.py` (AI-MISS-4): isolated worktree, run slice verification, failure taxonomy (compile/render/logic/timing), auto-rollback. Test `TestPatchGate` (**L3**: good patch passes; bad compile patch rejected+rolled back; base tree clean).
-- [ ] T-017 [US4] Auto-rollback hook (AJ-94) integrated into the patch gate. Test `TestAutoRollback` (**L3**: failed verification → base unchanged).
-- [ ] T-018 [US1/2] Slice S4 evidence block.
+- [x] T-014 [US1] Input record/replay with per-frame checksum. Test `TestReplayChecksum` (**L2**: recorded replay → checksums match).
+- [x] T-015 [US2] `ReproCapsule` (`scene + inputs + seeds + build id`) writer + loader. Test `TestReproCapsule` (**L2**: capsule replays to the same verdict).
+- [x] T-016 [US4] `Scripts/ai_tools/patch_gate.py` (AI-MISS-4): isolated worktree, run slice verification, failure taxonomy (compile/render/logic/timing), auto-rollback. Test `TestPatchGate` (**L3**: good patch passes; bad compile patch rejected+rolled back; base tree clean).
+- [x] T-017 [US4] Auto-rollback hook (AJ-94) integrated into the patch gate. Test `TestAutoRollback` (**L3**: failed verification → base unchanged).
+- [x] T-018 [US1/2] Slice S4 evidence block: `TestReplayChecksum` final `0x880459C496B412DF` on both repeats/processes; `TestReproCapsule` replays verdict `passed` (final `0x86E6C05B0E24DC32`, scene `0xF3344984239C50A2`); `TestPatchGate` good `passed=true class=none`, bad `class=compile rolled_back=true clean=true`, timeout `class=timing`; `TestAutoRollback` `clean_after=true` standalone and via gate. `./Build.sh --Module=Common --Test` exit 0 (Debug/RelWithDebInfo/Release); `deps_doctor.sh` exit 0 before and after; patch-gate repos are disposable temp clones.
 
 ## Phase 1 — Slice S5: Observe (`US2`)
 
