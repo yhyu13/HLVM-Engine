@@ -16,6 +16,9 @@
 #include "Utility/ScopedTimer.h"
 #include "Utility/Profiler/ProfilerCPU.h"
 
+// S2: machine-readable verdicts are emitted from the RECORD harness.
+#include "Telemetry/TestVerdict.h"
+
 #include <iostream>
 #include <string>
 #include <vector>
@@ -44,6 +47,11 @@ namespace hlvm_private
 	// engine-wide char unit (u8 on Linux, wchar on Windows). Storing as const TCHAR*
 	// matches FString::c_str().
 	HLVM_INLINE_VAR FString g_test_current_name = FString(TXT("<unknown>"));
+	// S2: first failure detail of the current test, redacted when written into
+	// the machine-readable verdict.
+	HLVM_INLINE_VAR FString g_test_first_failure_detail{};
+	// S2: one record per RECORD invocation, folded over all repeats.
+	HLVM_INLINE_VAR std::vector<hlvm::FTestResultRecord> g_test_records{};
 }
 
 /**
@@ -74,6 +82,15 @@ struct TestContext
 		++::hlvm_private::g_test_failure_count;                                        \
 		++::hlvm_private::g_test_failure_count_total;                                 \
 		::hlvm_private::g_test_current_count++;                                       \
+		if (::hlvm_private::g_test_first_failure_detail.empty())                      \
+		{                                                                             \
+			::hlvm_private::g_test_first_failure_detail = FString::Format(            \
+				TXT("{}:{}: ({}) {}"),                                                \
+				FString(TO_TCHAR_CSTR(file)),                                         \
+				line,                                                                 \
+				FString(TO_TCHAR_CSTR(cond_str)),                                     \
+				FString(TO_TCHAR_CSTR(expr_str)));                                    \
+		}                                                                             \
 		/* Use fmt-style {} substitution (NOT %s pointers — fmt v10+ disallows       \
 		   formatting raw const char*). Pass FString values directly so fmt can       \
 		   pick the string_view overload. */                                         \
@@ -149,6 +166,15 @@ std::function<void()> _make_test_wrapper(const FString& name, Func test_function
 		const uint32_t Repeats = hlvm_private::g_test_repeat_override
 			? hlvm_private::g_test_repeat_override
 			: ctx.repeat;
+
+		// S2: fold every repeat into a single verdict record for this RECORD.
+		FString	 RecordStatus = FString(TXT("passed"));
+		FString	 RecordFailureClass = FString(TXT("none"));
+		FString	 RecordDetail{};
+		uint32_t RecordAssertions = 0;
+		uint32_t RecordFailures = 0;
+		double	 RecordSeconds = 0.0;
+
 		for (uint32_t _i = 0u; _i < Repeats; ++_i)
 		{
 			FTimer Timer{ true };
@@ -158,8 +184,10 @@ std::function<void()> _make_test_wrapper(const FString& name, Func test_function
 			hlvm_private::g_test_failure_count = 0;
 			hlvm_private::g_test_current_count = 0;
 			hlvm_private::g_test_current_name = name;
+			hlvm_private::g_test_first_failure_detail.clear();
 			HLVM_LOG(LogTemp, info, TXT("Running {} (#{})"), *name, _i + 1);
 			// Run the actual test function
+			bool bReturnFailure = false;
 			// check if test_function has return type bool
 			if constexpr (std::is_same_v<decltype(test_function()), bool>)
 			{
@@ -173,6 +201,7 @@ std::function<void()> _make_test_wrapper(const FString& name, Func test_function
 				{
 					++::hlvm_private::g_test_failure_count;
 					++::hlvm_private::g_test_failure_count_total;
+					bReturnFailure = true;
 				}
 				if (!ret || hlvm_private::g_test_failure_count > 0)
 				{
@@ -182,11 +211,12 @@ std::function<void()> _make_test_wrapper(const FString& name, Func test_function
 			}
 			else if constexpr (std::is_same_v<decltype(test_function()), int>)
 			{
-				int ret = test_function();
+				const int ret = test_function();
 				if (ret != 0)
 				{
 					++::hlvm_private::g_test_failure_count;
 					++::hlvm_private::g_test_failure_count_total;
+					bReturnFailure = true;
 				}
 				if (ret != 0 || hlvm_private::g_test_failure_count > 0)
 				{
@@ -203,9 +233,37 @@ std::function<void()> _make_test_wrapper(const FString& name, Func test_function
 						*name, _i + 1, hlvm_private::g_test_failure_count);
 				}
 			}
+
+			const double IterationSeconds = Timer.MarkSec();
+			const bool	 bIterationFailed = bReturnFailure || hlvm_private::g_test_failure_count > 0;
+			RecordAssertions += hlvm_private::g_test_current_count;
+			RecordFailures += hlvm_private::g_test_failure_count;
+			RecordSeconds += IterationSeconds;
+			if (bIterationFailed)
+			{
+				RecordStatus = FString(TXT("failed"));
+				RecordFailureClass = hlvm::FTestVerdictWriter::ClassifyFailure(
+					bReturnFailure, hlvm_private::g_test_first_failure_detail);
+				if (RecordDetail.empty())
+				{
+					RecordDetail = hlvm_private::g_test_first_failure_detail;
+				}
+			}
+
 			HLVM_LOG(LogTemp, info, TXT("Completed {} (#{}) in {} seconds ({} assertions checked)"),
-				*name, _i + 1, Timer.MarkSec(), hlvm_private::g_test_current_count);
+				*name, _i + 1, IterationSeconds, hlvm_private::g_test_current_count);
 		}
+
+		hlvm::FTestResultRecord Record;
+		Record.RecordName = name;
+		Record.Status = RecordStatus;
+		Record.FailureClass = RecordFailureClass;
+		Record.Seed = ctx.randomSeed;
+		Record.Assertions = RecordAssertions;
+		Record.Failures = RecordFailures;
+		Record.DurationSeconds = RecordSeconds;
+		Record.Detail = RecordDetail;
+		hlvm_private::g_test_records.push_back(Record);
 	};
 }
 
@@ -551,6 +609,30 @@ int main(int ac, char* av[])
 		{
 			HLVM_LOG(LogTemp, info, TXT("=== {} test(s) skipped by --filter='{}' ==="),
 				hlvm_private::g_test_filtered_out, FString(hlvm_private::g_test_filter));
+		}
+	}
+
+	// S2: emit the machine-readable verdict BEFORE returning. `status` and
+	// `exit_code` are derived from the same counter that selects the process
+	// return value below, so they cannot disagree.
+	{
+		const bool bSuitePassed = (hlvm_private::g_test_failure_count_total == 0);
+		hlvm::FSuiteVerdict Verdict;
+		Verdict.SuiteName = GExecutableName;
+		Verdict.bPassed = bSuitePassed;
+		Verdict.Status = bSuitePassed ? TXT("passed") : TXT("failed");
+		Verdict.ExitCode = bSuitePassed ? 0 : 1;
+		if (!hlvm_private::g_test_records.empty())
+		{
+			Verdict.RootSeed = hlvm_private::g_test_records.front().Seed;
+		}
+		for (const hlvm::FTestResultRecord& Record : hlvm_private::g_test_records)
+		{
+			Verdict.Tests.Add(Record);
+		}
+		if (!hlvm::FTestVerdictWriter::Emit(Verdict))
+		{
+			HLVM_LOG(LogTemp, critical, TXT("Failed to write machine-readable test verdict for {}"), *GExecutableName);
 		}
 	}
 
