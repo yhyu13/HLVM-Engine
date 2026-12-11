@@ -1,0 +1,1821 @@
+{
+  "schema_version": 1,
+  "generator": "Scripts/ai_tools/gen_capabilities.py",
+  "operations": {
+    "cvars": [
+      {
+        "name": "UseDebugRuntime",
+        "type": "bool",
+        "default": "g_UseDebugRuntime",
+        "help": "Use vulkan debug runtime",
+        "reference": true,
+        "source": "Engine/Source/Runtime/Private/Renderer/DeviceManagerVk.h"
+      },
+      {
+        "name": "UseValidationLayers",
+        "type": "bool",
+        "default": "g_UseValidationLayers",
+        "help": "Use vulkan validation layers",
+        "reference": true,
+        "source": "Engine/Source/Runtime/Private/Renderer/DeviceManagerVk.h"
+      },
+      {
+        "name": "VulkanFastSync",
+        "type": "bool",
+        "default": "g_VulkanFastSync",
+        "help": "Use vulkan fast vsync eMailbox",
+        "reference": true,
+        "source": "Engine/Source/Runtime/Private/Renderer/DeviceManagerVk.h"
+      },
+      {
+        "name": "g_GameName",
+        "type": "string",
+        "default": "\"HLVM Engine\"",
+        "help": "Name of the game",
+        "reference": false,
+        "source": "Engine/Source/Common/Private/Utility/CVar/CVarExample.cpp"
+      },
+      {
+        "name": "g_MaxParticles",
+        "type": "int",
+        "default": "g_MaxParticles",
+        "help": "Maximum number of particles",
+        "reference": true,
+        "source": "Engine/Source/Common/Private/Utility/CVar/CVarExample.cpp"
+      },
+      {
+        "name": "r_Bloom",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable bloom post-process",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_CA_Amount",
+        "type": "float",
+        "default": "2.0f",
+        "help": "Chromatic aberration pixel offset at corners",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_ContactShadows",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable screen-space contact shadows",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_ContactShadows_MaxDistance",
+        "type": "float",
+        "default": "1.5f",
+        "help": "Contact shadow max ray distance",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_ContactShadows_StepCount",
+        "type": "int",
+        "default": "16",
+        "help": "Contact shadow ray march steps",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_ContactShadows_Thickness",
+        "type": "float",
+        "default": "0.05f",
+        "help": "Contact shadow depth bias",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_DOF",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable depth of field",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_DOF_Aperture",
+        "type": "float",
+        "default": "1.0f",
+        "help": "DOF aperture size (blur strength multiplier)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_DOF_DepthScale",
+        "type": "float",
+        "default": "500.0f",
+        "help": "Depth-to-CoC scale factor (tuned for perspective depth)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_DOF_FocalDepth",
+        "type": "float",
+        "default": "0.98f",
+        "help": "Focal plane depth [0,1] (tune for your projection)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_DOF_MaxBlurRadius",
+        "type": "float",
+        "default": "10.0f",
+        "help": "Max blur radius in pixels",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_ExposureAdaptation",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable automatic exposure adaptation",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_Exposure_AdaptationSpeed",
+        "type": "float",
+        "default": "0.05f",
+        "help": "Exposure adaptation speed per frame",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_Exposure_KeyValue",
+        "type": "float",
+        "default": "0.18f",
+        "help": "Target middle gray (Reinhard key value)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_GI_AmbientScale",
+        "type": "float",
+        "default": "0.3f",
+        "help": "Ambient light multiplier for occluded surfaces",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_BSDFDirectMIS",
+        "type": "bool",
+        "default": "true",
+        "help": "Add BSDF-sampled direct lighting with MIS for area lights",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_DebugBounceStats",
+        "type": "bool",
+        "default": "false",
+        "help": "Write per-frame bounce stats to u1 UAV",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_DebugMode",
+        "type": "int",
+        "default": "0",
+        "help": "Debug visualization: 0=final,1=albedo,2=normal,3=direct,4=indirect,5=firstHitDist,13/14=SRV sanity reads",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_Denoise",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable bilateral denoiser on GI output",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_DenoiseSigma",
+        "type": "float",
+        "default": "2.0f",
+        "help": "Bilateral denoiser spatial sigma",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_DenoiseSigmaLum",
+        "type": "float",
+        "default": "4.0f",
+        "help": "Bilateral denoiser luminance sigma",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_EnableNEE",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable Next Event Estimation (NEE) direct-light sampling",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_EnableRR",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable Russian Roulette path termination",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_LightDirX",
+        "type": "float",
+        "default": "0.577f",
+        "help": "Default directional sun direction X",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_LightDirY",
+        "type": "float",
+        "default": "0.577f",
+        "help": "Default directional sun direction Y",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_LightDirZ",
+        "type": "float",
+        "default": "0.577f",
+        "help": "Default directional sun direction Z",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_MISPower",
+        "type": "float",
+        "default": "2.0f",
+        "help": "MIS heuristic power exponent (pdf^p / (pdf^p + bsdfPdf^p))",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_MaxBounces",
+        "type": "int",
+        "default": "1",
+        "help": "Maximum number of indirect bounces (0 = direct only)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_RayTMax",
+        "type": "float",
+        "default": "1000.0f",
+        "help": "GI bounce ray TMax",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_RayTMin",
+        "type": "float",
+        "default": "0.001f",
+        "help": "GI bounce ray TMin",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_RussianRoulette",
+        "type": "float",
+        "default": "0.95f",
+        "help": "Russian Roulette survival threshold",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_SPP",
+        "type": "int",
+        "default": "2",
+        "help": "Samples per pixel for indirect lighting (1-32)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_ShadowRays",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable shadow rays for direct lighting",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_ShadowTMax",
+        "type": "float",
+        "default": "1000.0f",
+        "help": "Shadow ray TMax (max shadow distance)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_ShadowTMin",
+        "type": "float",
+        "default": "0.001f",
+        "help": "Shadow ray TMin (avoid self-intersection)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_GI_SingleLightNEE",
+        "type": "bool",
+        "default": "true",
+        "help": "Select one light per shading point for NEE/BSDF-MIS (scales by light count)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_Grain_Intensity",
+        "type": "float",
+        "default": "0.03f",
+        "help": "Film grain intensity",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_InstancingThreshold",
+        "type": "int",
+        "default": "4",
+        "help": "Minimum mesh group size to use instancing",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_LensEffects",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable lens effects (CA + vignette + grain)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_MaxAnisotropy",
+        "type": "int",
+        "default": "8",
+        "help": "Maximum anisotropic filtering",
+        "reference": false,
+        "source": "Engine/Source/Common/Private/Utility/CVar/CVarExample.cpp"
+      },
+      {
+        "name": "r_MotionBlur",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable camera motion blur",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_MotionBlur_MinVelocity",
+        "type": "float",
+        "default": "0.5f",
+        "help": "Min pixel velocity to trigger motion blur",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_MotionBlur_VelocityScale",
+        "type": "float",
+        "default": "1.0f",
+        "help": "Motion blur strength multiplier",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_PostProcessing",
+        "type": "bool",
+        "default": "g_bUsePostProcessing",
+        "help": "Enable post-processing effects",
+        "reference": true,
+        "source": "Engine/Source/Common/Private/Utility/CVar/CVarExample.cpp"
+      },
+      {
+        "name": "r_ReBLUR_AntiLag",
+        "type": "float",
+        "default": "0.5f",
+        "help": "ReBLUR anti-lag intensity (0-1)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReBLUR_AntiLagIntensity",
+        "type": "float",
+        "default": "g_ReBLURAntiLagIntensity",
+        "help": "ReBLUR anti-lag intensity",
+        "reference": true,
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FReBLURPass.h"
+      },
+      {
+        "name": "r_ReBLUR_BlurRadius",
+        "type": "float",
+        "default": "6.0f",
+        "help": "ReBLUR spatial blur radius in pixels",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReBLUR_BlurRadius",
+        "type": "float",
+        "default": "g_ReBLURBlurRadius",
+        "help": "ReBLUR spatial blur radius (px)",
+        "reference": true,
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FReBLURPass.h"
+      },
+      {
+        "name": "r_ReBLUR_DarknessSensitivity",
+        "type": "float",
+        "default": "g_ReBLURDarknessSensitivity",
+        "help": "ReBLUR darkness sensitivity",
+        "reference": true,
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FReBLURPass.h"
+      },
+      {
+        "name": "r_ReBLUR_Enable",
+        "type": "bool",
+        "default": "false",
+        "help": "Enable ReBLUR temporal+spatial denoiser (replaces bilateral)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReBLUR_HistoryFadeIn",
+        "type": "float",
+        "default": "6.0f",
+        "help": "ReBLUR history fade-in frames",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReBLUR_NormalWeight",
+        "type": "float",
+        "default": "0.2f",
+        "help": "ReBLUR normal rejection weight",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReBLUR_NormalWeight",
+        "type": "float",
+        "default": "g_ReBLURNormalWeight",
+        "help": "ReBLUR normal rejection weight",
+        "reference": true,
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FReBLURPass.h"
+      },
+      {
+        "name": "r_ReBLUR_PlaneWeight",
+        "type": "float",
+        "default": "50.0f",
+        "help": "ReBLUR plane distance weight",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReBLUR_PlaneWeight",
+        "type": "float",
+        "default": "g_ReBLURPlaneWeight",
+        "help": "ReBLUR relative-depth rejection weight",
+        "reference": true,
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FReBLURPass.h"
+      },
+      {
+        "name": "r_ReBLUR_RoughnessWeight",
+        "type": "float",
+        "default": "g_ReBLURRoughnessWeight",
+        "help": "ReBLUR roughness rejection weight",
+        "reference": true,
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FReBLURPass.h"
+      },
+      {
+        "name": "r_ReBLUR_SpatialAlpha",
+        "type": "float",
+        "default": "0.5f",
+        "help": "ReBLUR spatial blend alpha (0=temporal only, 1=full spatial)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReBLUR_SpatialAlpha",
+        "type": "float",
+        "default": "g_ReBLURSpatialAlpha",
+        "help": "ReBLUR spatial blend alpha",
+        "reference": true,
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FReBLURPass.h"
+      },
+      {
+        "name": "r_ReSTIR_DepthThreshold",
+        "type": "float",
+        "default": "0.05f",
+        "help": "ReSTIR temporal/spatial: depth rejection threshold",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReSTIR_EnableSpatial",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable ReSTIR spatial resampling",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReSTIR_EnableTemporal",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable ReSTIR temporal resampling",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReSTIR_MaxM",
+        "type": "float",
+        "default": "10.0f",
+        "help": "ReSTIR temporal: maximum reservoir M value (ZetaRay M_MAX=10; larger caps bias the pairwise-MIS estimate brighter)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReSTIR_NormalThreshold",
+        "type": "float",
+        "default": "0.5f",
+        "help": "ReSTIR temporal/spatial: normal dot rejection threshold",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReSTIR_NumCandidates",
+        "type": "int",
+        "default": "8",
+        "help": "ReSTIR generation: number of candidate samples per pixel",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_ReSTIR_SpatialRadius",
+        "type": "float",
+        "default": "1.0f",
+        "help": "ReSTIR spatial: neighbor sampling radius in pixels",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/GICVars.h"
+      },
+      {
+        "name": "r_SSAO",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable SSAO (HBAO)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_SSAO_RadiusScale",
+        "type": "float",
+        "default": "0.05f",
+        "help": "SSAO sample radius as fraction of scene radius",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_SSR",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable screen-space reflections",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_SSR_MaxDistance",
+        "type": "float",
+        "default": "500.0f",
+        "help": "SSR max reflection distance",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_SSR_MaxSteps",
+        "type": "int",
+        "default": "32",
+        "help": "SSR max ray march steps",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_SSR_StepSize",
+        "type": "float",
+        "default": "5.0f",
+        "help": "SSR view-space step size",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_SSR_Thickness",
+        "type": "float",
+        "default": "2.0f",
+        "help": "SSR surface thickness in view-space units",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_ScreenPercentage",
+        "type": "float",
+        "default": "100.0f",
+        "help": "Screen percentage scale",
+        "reference": false,
+        "source": "Engine/Source/Common/Private/Utility/CVar/CVarExample.cpp"
+      },
+      {
+        "name": "r_ShaderHotReload",
+        "type": "bool",
+        "default": "false",
+        "help": "Enable automatic shader hot-reload polling",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_TAA",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable temporal anti-aliasing",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_TAA_BlendFactor",
+        "type": "float",
+        "default": "0.1f",
+        "help": "TAA history blend factor (0=none, 1=full)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_TAA_DepthThreshold",
+        "type": "float",
+        "default": "0.1f",
+        "help": "TAA disocclusion depth threshold",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_UseInstancing",
+        "type": "bool",
+        "default": "false",
+        "help": "Enable GPU instancing for duplicate meshes (requires scene with per-mesh transforms)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "r_VSync",
+        "type": "bool",
+        "default": "true",
+        "help": "Enable vertical sync",
+        "reference": false,
+        "source": "Engine/Source/Common/Private/Utility/CVar/CVarExample.cpp"
+      },
+      {
+        "name": "r_Vignette_Intensity",
+        "type": "float",
+        "default": "0.8f",
+        "help": "Vignette darkness (0=none, 2=heavy)",
+        "reference": false,
+        "source": "Engine/Source/Runtime/Private/Renderer/Deferred/FDeferredFrameRenderer.cpp"
+      },
+      {
+        "name": "vkUsePushConstants",
+        "type": "bool",
+        "default": "g_vkUsePushConstants",
+        "help": "Use push constants for Vulkan renderer",
+        "reference": true,
+        "source": "Engine/Source/Runtime/Private/Renderer/DeviceManagerVk.h"
+      }
+    ],
+    "passes": [
+      {
+        "name": "FBilateralDenoisePass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FBilateralDenoisePass.h"
+      },
+      {
+        "name": "FBloomPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FBloomPass.h"
+      },
+      {
+        "name": "FContactShadowsPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FContactShadowsPass.h"
+      },
+      {
+        "name": "FDOFPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FDOFPass.h"
+      },
+      {
+        "name": "FDeferredLightingPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/Deferred/FDeferredLightingPass.h"
+      },
+      {
+        "name": "FExposureAdaptationPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FExposureAdaptationPass.h"
+      },
+      {
+        "name": "FGBufferFillPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/Deferred/FGBufferFillPass.h"
+      },
+      {
+        "name": "FGIPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/GI/FGIPass.h"
+      },
+      {
+        "name": "FJointBilateralUpsamplePass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FJointBilateralUpsamplePass.h"
+      },
+      {
+        "name": "FLensEffectsPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FLensEffectsPass.h"
+      },
+      {
+        "name": "FMotionBlurPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FMotionBlurPass.h"
+      },
+      {
+        "name": "FReBLURPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FReBLURPass.h"
+      },
+      {
+        "name": "FReSTIRPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FReSTIRPass.h"
+      },
+      {
+        "name": "FSSAOPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FSSAOPass.h"
+      },
+      {
+        "name": "FSSRPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FSSRPass.h"
+      },
+      {
+        "name": "FShadowMapPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/Shadow/FShadowMapPass.h"
+      },
+      {
+        "name": "FTAAPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FTAAPass.h"
+      },
+      {
+        "name": "FToneMappingPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/PostProcess/FToneMappingPass.h"
+      },
+      {
+        "name": "IRenderPass",
+        "source": "Engine/Source/Runtime/Public/Renderer/IRenderPass.h"
+      }
+    ],
+    "tests": [
+      {
+        "name": "CVarPersistenceTest",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestCVar.cpp"
+      },
+      {
+        "name": "CVar_BasicFunctionality",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestCVar.cpp"
+      },
+      {
+        "name": "CVar_Manager",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestCVar.cpp"
+      },
+      {
+        "name": "CapabilityManifest_Schema",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestCapabilityManifest.cpp"
+      },
+      {
+        "name": "ConsoleCommandTest",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestCVar.cpp"
+      },
+      {
+        "name": "EventStream_JsonEscapingAndGeneratedId",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestEventStream.cpp"
+      },
+      {
+        "name": "EventStream_JsonlLinesParse",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestEventStream.cpp"
+      },
+      {
+        "name": "IniParserTest",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestCVar.cpp"
+      },
+      {
+        "name": "TestBindingLayoutBuilder_LayoutBindings",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestBindingLayoutBuilder.cpp"
+      },
+      {
+        "name": "TestBindingLayoutBuilder_RawItemPassthrough",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestBindingLayoutBuilder.cpp"
+      },
+      {
+        "name": "TestBindingLayoutBuilder_Reset",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestBindingLayoutBuilder.cpp"
+      },
+      {
+        "name": "TestBindingLayoutBuilder_Shifts",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestBindingLayoutBuilder.cpp"
+      },
+      {
+        "name": "TestBindingSetBuilder_BuildDesc",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestBindingLayoutBuilder.cpp"
+      },
+      {
+        "name": "TestDeferredShading",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestDeferredShading.cpp"
+      },
+      {
+        "name": "TestFullDeferredShading2",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestFullDeferredShading2.cpp"
+      },
+      {
+        "name": "TestGPUInstancing",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestGPUInstancing.cpp"
+      },
+      {
+        "name": "TestGPUProfilerEMA",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestGPUProfiler.cpp"
+      },
+      {
+        "name": "TestGPUProfilerEnabledToggle",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestGPUProfiler.cpp"
+      },
+      {
+        "name": "TestGPUProfilerLifecycle",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestGPUProfiler.cpp"
+      },
+      {
+        "name": "TestGPUProfilerQueryPool",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestGPUProfiler.cpp"
+      },
+      {
+        "name": "TestPathAbsolute",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestFileSystem.cpp"
+      },
+      {
+        "name": "TestPathResolutionFromProjectRoot",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestFileSystem.cpp"
+      },
+      {
+        "name": "TestPathWithSpaces",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestFileSystem.cpp"
+      },
+      {
+        "name": "TestRenderGraph_ChainedWriteAfterWrite",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRenderGraph.cpp"
+      },
+      {
+        "name": "TestRenderGraph_CycleDetection",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRenderGraph.cpp"
+      },
+      {
+        "name": "TestRenderGraph_EmptyGraph",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRenderGraph.cpp"
+      },
+      {
+        "name": "TestRenderGraph_ExecuteWithoutCompile",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRenderGraph.cpp"
+      },
+      {
+        "name": "TestRenderGraph_ImportedTextures",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRenderGraph.cpp"
+      },
+      {
+        "name": "TestRenderGraph_MissingInput",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRenderGraph.cpp"
+      },
+      {
+        "name": "TestRenderGraph_OptionalPasses",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRenderGraph.cpp"
+      },
+      {
+        "name": "TestRenderGraph_TopologicalSort",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRenderGraph.cpp"
+      },
+      {
+        "name": "TestRenderGraph_WriteAfterWriteHazard",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRenderGraph.cpp"
+      },
+      {
+        "name": "TestShaderLibrary_EmptyCache",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderLibrary.cpp"
+      },
+      {
+        "name": "TestShaderLibrary_HotReloaderRegister",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderLibrary.cpp"
+      },
+      {
+        "name": "TestShaderLibrary_InvalidPath",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderLibrary.cpp"
+      },
+      {
+        "name": "TestShaderLibrary_InvalidateNoCrash",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderLibrary.cpp"
+      },
+      {
+        "name": "TestShaderLibrary_NullDevice",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderLibrary.cpp"
+      },
+      {
+        "name": "TestShaderLibrary_PollNoChange",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderLibrary.cpp"
+      },
+      {
+        "name": "TestShaderLibrary_RealBlobLoad",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderLibrary.cpp"
+      },
+      {
+        "name": "TestShaderPermutations_LoadAll",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderPermutations.cpp"
+      },
+      {
+        "name": "TestTextureCache_ClearNoCrash",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestTextureCache.cpp"
+      },
+      {
+        "name": "TestTextureCache_EmptyCache",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestTextureCache.cpp"
+      },
+      {
+        "name": "TestTextureCache_InvalidPath",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestTextureCache.cpp"
+      },
+      {
+        "name": "TestTextureCache_Invalidate",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestTextureCache.cpp"
+      },
+      {
+        "name": "TestTextureCache_MemoryStatsEmpty",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestTextureCache.cpp"
+      },
+      {
+        "name": "TestTextureCache_NullHandle",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestTextureCache.cpp"
+      },
+      {
+        "name": "TestTextureStreaming_EmptyMaterials",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestTextureStreaming.cpp"
+      },
+      {
+        "name": "TestTextureStreaming_InvalidPath",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestTextureStreaming.cpp"
+      },
+      {
+        "name": "TestTextureStreaming_PollNoPending",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestTextureStreaming.cpp"
+      },
+      {
+        "name": "TestTextureStreaming_RealTextureTransition",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestTextureStreaming.cpp"
+      },
+      {
+        "name": "VerdictSchema_StatusMatchesExitCode",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestVerdictSchema.cpp"
+      },
+      {
+        "name": "VerdictSelfTest",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestVerdictSchema.cpp"
+      },
+      {
+        "name": "assetloader_path_deduplication",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestAssetManager.cpp"
+      },
+      {
+        "name": "async_load_callbacks",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestAssetManager.cpp"
+      },
+      {
+        "name": "boost_serialization_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSerialization.cpp"
+      },
+      {
+        "name": "boostfile_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestFileSystem.cpp"
+      },
+      {
+        "name": "camera_basic_lifecycle",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphNode.cpp"
+      },
+      {
+        "name": "camera_fov_aspect_changes",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphNode.cpp"
+      },
+      {
+        "name": "camera_inherits_from_node",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphNode.cpp"
+      },
+      {
+        "name": "camera_matrices_creation",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphNode.cpp"
+      },
+      {
+        "name": "camera_vectors",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphNode.cpp"
+      },
+      {
+        "name": "camera_with_parent_hierarchy",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphNode.cpp"
+      },
+      {
+        "name": "dylib_vulkan_test",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestDylib.cpp"
+      },
+      {
+        "name": "excpetion_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestException.cpp"
+      },
+      {
+        "name": "file_watch_reload",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestAssetManager.cpp"
+      },
+      {
+        "name": "fixed_queue_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestParallel.cpp"
+      },
+      {
+        "name": "glfw_thread_test",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestGLFW3.cpp"
+      },
+      {
+        "name": "glm_test",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestGLM.cpp"
+      },
+      {
+        "name": "image_metrics_black_frame_is_rejected",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestImageMetrics.cpp"
+      },
+      {
+        "name": "image_metrics_correlation_separates_structure_from_noise",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestImageMetrics.cpp"
+      },
+      {
+        "name": "image_metrics_flat_frame_is_rejected",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestImageMetrics.cpp"
+      },
+      {
+        "name": "image_metrics_highfreq_handles_non_multiple_of_eight",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestImageMetrics.cpp"
+      },
+      {
+        "name": "image_metrics_lag1_detects_stripes",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestImageMetrics.cpp"
+      },
+      {
+        "name": "image_metrics_layout_rule_is_scene_specific",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestImageMetrics.cpp"
+      },
+      {
+        "name": "image_metrics_noise_frame_is_rejected",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestImageMetrics.cpp"
+      },
+      {
+        "name": "image_metrics_region_means_match_scene_layout",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestImageMetrics.cpp"
+      },
+      {
+        "name": "image_metrics_structured_frame_is_accepted",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestImageMetrics.cpp"
+      },
+      {
+        "name": "image_metrics_vertical_lag1_detects_horizontal_stripes",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestImageMetrics.cpp"
+      },
+      {
+        "name": "integration_both_modules",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestAssetManager.cpp"
+      },
+      {
+        "name": "json_facade_round_trip_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSerialization.cpp"
+      },
+      {
+        "name": "lock_free_queue_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestParallel.cpp"
+      },
+      {
+        "name": "lock_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestParallel.cpp"
+      },
+      {
+        "name": "log_rotation_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestLogger.cpp"
+      },
+      {
+        "name": "luajit_openresty_testsuit_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestLuajit.cpp"
+      },
+      {
+        "name": "luajit_sol2_perf_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestLuajit.cpp"
+      },
+      {
+        "name": "luajit_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestLuajit.cpp"
+      },
+      {
+        "name": "magic_enum_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/Test3rdParty.cpp"
+      },
+      {
+        "name": "malloc_mimalloc2",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestMallocator.cpp"
+      },
+      {
+        "name": "malloc_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestMallocator.cpp"
+      },
+      {
+        "name": "mallocator_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestMallocator.cpp"
+      },
+      {
+        "name": "material_system_validation",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphSimple.cpp"
+      },
+      {
+        "name": "memory_management",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphSimple.cpp"
+      },
+      {
+        "name": "mesh_data_validation",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphSimple.cpp"
+      },
+      {
+        "name": "node_basic_lifecycle",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphNode.cpp"
+      },
+      {
+        "name": "node_decomposed_transform",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphNode.cpp"
+      },
+      {
+        "name": "node_dirty_flag_propagation",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphNode.cpp"
+      },
+      {
+        "name": "node_hierarchy_add_remove",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphNode.cpp"
+      },
+      {
+        "name": "node_transform_updates",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphNode.cpp"
+      },
+      {
+        "name": "node_world_transform_with_parent",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphNode.cpp"
+      },
+      {
+        "name": "nvrhi_vulkan_test1",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestNVRHI.cpp"
+      },
+      {
+        "name": "nvrhi_vulkan_test2",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestNVRHI.cpp"
+      },
+      {
+        "name": "opentelemtry_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/Test3rdParty.cpp"
+      },
+      {
+        "name": "packed_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestFileSystem.cpp"
+      },
+      {
+        "name": "path_absolute_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestFileSystem.cpp"
+      },
+      {
+        "name": "path_project_root_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestFileSystem.cpp"
+      },
+      {
+        "name": "path_protocol_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestFileSystem.cpp"
+      },
+      {
+        "name": "path_with_spaces_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestFileSystem.cpp"
+      },
+      {
+        "name": "phmap_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/Test3rdParty.cpp"
+      },
+      {
+        "name": "pool_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestParallel.cpp"
+      },
+      {
+        "name": "render_pass_registry_test",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRenderPassRegistry.cpp"
+      },
+      {
+        "name": "resmanager_async_loading",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestAssetManager.cpp"
+      },
+      {
+        "name": "resmanager_duplicate_prevention",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestAssetManager.cpp"
+      },
+      {
+        "name": "resmanager_handle_semantics",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestAssetManager.cpp"
+      },
+      {
+        "name": "resmanager_promise_fulfillment",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestAssetManager.cpp"
+      },
+      {
+        "name": "resmanager_sync_load",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestAssetManager.cpp"
+      },
+      {
+        "name": "resmanager_thread_safety",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestAssetManager.cpp"
+      },
+      {
+        "name": "scene_gpu_data_size_proxy_test",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGPUData.cpp"
+      },
+      {
+        "name": "scene_load_basic",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSceneGraphSimple.cpp"
+      },
+      {
+        "name": "shaderblob_enumerate_null",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderFactory.cpp"
+      },
+      {
+        "name": "shaderblob_find_permutation_null",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderFactory.cpp"
+      },
+      {
+        "name": "shaderblob_format_message",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderFactory.cpp"
+      },
+      {
+        "name": "shaderblob_sorted_constants",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderFactory.cpp"
+      },
+      {
+        "name": "shaderblob_struct_initialization",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderFactory.cpp"
+      },
+      {
+        "name": "shaderblob_write_functions",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderFactory.cpp"
+      },
+      {
+        "name": "shaderfactory_fshadermacro",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderFactory.cpp"
+      },
+      {
+        "name": "shaderfactory_fstaticshader",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderFactory.cpp"
+      },
+      {
+        "name": "shaderfactory_type_exists",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestShaderFactory.cpp"
+      },
+      {
+        "name": "sol2_effil_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_erase_demo_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_hlvm_refcount_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_lazy_demo_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_multiple_return_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_object_lifetime_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_open_multiple_libraries_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_pointer_lifetime_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_reading_functions_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_userdata_memory_reference_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_userdata_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_variables_demo_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_write_variables_demo_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_writing_functions_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_writing_member_functions_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_writing_overloaded_template_functions_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "sol2_writing_template_functions_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSol2.cpp"
+      },
+      {
+        "name": "spdlog_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/Test3rdParty.cpp"
+      },
+      {
+        "name": "sponza_scene_load",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSponzaLoading.cpp"
+      },
+      {
+        "name": "sponza_texture_info",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSponzaLoading.cpp"
+      },
+      {
+        "name": "stb_texture_loader",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSTBTextureLoader.cpp"
+      },
+      {
+        "name": "string_trim_split_join_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestString.cpp"
+      },
+      {
+        "name": "sync_load_basic",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestAssetManager.cpp"
+      },
+      {
+        "name": "taskflow_async_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_cancel_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_composition_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_condition_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_corun_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_data_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_dependent_async_algorithm_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_dependent_async_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_do_while_loop_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_exception_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_if_else_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_multi_condition_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_nested_if_else_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_parallel_for_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_parallel_sort_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_priority_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_reduce_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_runtime_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_simple_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_subflow_async_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_subflow_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_visualization_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "taskflow_while_loop_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestTaskFlow.cpp"
+      },
+      {
+        "name": "test_CameraControls",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestCameraControls.cpp"
+      },
+      {
+        "name": "test_DescriptorTable",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestDescriptorTable.cpp"
+      },
+      {
+        "name": "test_DeviceManagerVk_Integration",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestDeviceManagerVk.cpp"
+      },
+      {
+        "name": "test_FewBounceGI",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestCornellBoxGI.cpp"
+      },
+      {
+        "name": "test_GLFW3VulkanWindow",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestVulkanWindow.cpp"
+      },
+      {
+        "name": "test_GLFW3VulkanWindowRaw",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestVulkanWindow.cpp"
+      },
+      {
+        "name": "test_ImguiVk",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestImguiVk.cpp"
+      },
+      {
+        "name": "test_MeshCache",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestMeshCache.cpp"
+      },
+      {
+        "name": "test_NVRHI_Style_Vulkan",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestNVRHIVulkanWindow.cpp"
+      },
+      {
+        "name": "test_PBRLighting",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestPBRLighting.cpp"
+      },
+      {
+        "name": "test_PathTraceGI",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestPathTraceGI.cpp"
+      },
+      {
+        "name": "test_PathTraceTriangle",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestPathTraceTriangle.cpp"
+      },
+      {
+        "name": "test_RHI_Objects_Triangle",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRHIObjects.cpp"
+      },
+      {
+        "name": "test_RTDispatch",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRTDispatch.cpp"
+      },
+      {
+        "name": "test_RTReflections",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRTReflections.cpp"
+      },
+      {
+        "name": "test_RTShadowsGBuffer",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRTShadowsGBuffer.cpp"
+      },
+      {
+        "name": "test_RayTracedTriangle",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRayTracedTriangle.cpp"
+      },
+      {
+        "name": "test_ReSTIR_GI_Temporal",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestReSTIR_GI_Temporal.cpp"
+      },
+      {
+        "name": "test_RenderCube",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRenderCube.cpp"
+      },
+      {
+        "name": "test_RenderCubeOnPlane",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestCubeOnPlane.cpp"
+      },
+      {
+        "name": "test_RenderSponza",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestRenderSponza.cpp"
+      },
+      {
+        "name": "test_SponzaDeferred",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestSponzaDeferred.cpp"
+      },
+      {
+        "name": "test_ToneMapping",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestToneMapping.cpp"
+      },
+      {
+        "name": "test_botan",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/Test3rdParty.cpp"
+      },
+      {
+        "name": "test_ctre",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/Test3rdParty.cpp"
+      },
+      {
+        "name": "test_deterministic_rng_avalanche",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestDeterministicRng.cpp"
+      },
+      {
+        "name": "test_deterministic_rng_base_sensitivity",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestDeterministicRng.cpp"
+      },
+      {
+        "name": "test_deterministic_rng_deterministic",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestDeterministicRng.cpp"
+      },
+      {
+        "name": "test_deterministic_rng_frame_progression",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestDeterministicRng.cpp"
+      },
+      {
+        "name": "test_name",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestString.cpp"
+      },
+      {
+        "name": "test_rapidjson",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/Test3rdParty.cpp"
+      },
+      {
+        "name": "test_string",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestString.cpp"
+      },
+      {
+        "name": "test_zstd",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/Test3rdParty.cpp"
+      },
+      {
+        "name": "vulkan_test1",
+        "module": "Runtime",
+        "source": "Engine/Source/Runtime/Test/TestVulkan.cpp"
+      },
+      {
+        "name": "xml_boost_round_trip_test",
+        "module": "Common",
+        "source": "Engine/Source/Common/Test/TestSerialization.cpp"
+      }
+    ]
+  },
+  "counts": {
+    "cvars": 86,
+    "passes": 19,
+    "tests": 208
+  }
+}
