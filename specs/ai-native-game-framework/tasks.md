@@ -6,6 +6,7 @@
 **Organization**: Grouped by slice/worktree and user story. `[P]` = different files, safe to run in a parallel worktree.
 **Status 2026-12-11**: S1 (T-001..T-005) and S2 (T-006..T-009) merged at `d57ed06`; S3 (T-010..T-013) and S6 (T-021..T-023) merged at `258441f`. Integrated Common L3 build+suite exit 0 after each pair.
 **Status 2026-12-12**: S3 (T-010..T-013) implemented in `slice/s3-world` (base `dev` f22ff50) as a headless `Common/Public/World` core; L2 round-trip/diff/digest tests pass and the Common L3 suite exits 0. Pending review and merge.
+**Status 2026-12-12**: S8 (T-024..T-027) implemented in `slice/s8-render` (base `dev`); L4 run on NVIDIA RTX 3090 (Vulkan 1.3.242) with `--DumpFrames=4`; all three render-evidence tests pass. Pending review and merge.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -57,10 +58,10 @@ checkable artifact. Do not mark a task complete without the artifact.
 
 ## Phase 1 — Slice S8: Render evidence (`US6`)
 
-- [ ] T-024 [P] [US6] Pass-level A/B frame diff (AJ-83). Test `TestPassABDiff` (**L4**: pass dump + changed-region report; L3 + "L4 not run" if no GPU).
-- [ ] T-025 [P] [US6] Render quality scorecard SSIM/PSNR/perceptual gate (AJ-82). Test `TestRenderScorecard` (**L4**).
-- [ ] T-026 [P] [US6] Debug channel captures normals/depth/albedo/roughness (AJ-89). Test `TestDebugChannels` (**L4**).
-- [ ] T-027 [US6] Slice S8 evidence block (explicit L4 statement).
+- [x] T-024 [P] [US6] Pass-level A/B frame diff (AJ-83). Test `TestPassABDiff` (**L4**: GBuffer albedo/normals/roughness/depth readback; only `albedo` reported changed, region `center`, changed_fraction 0.0479; report `pass_ab_diff.json`; L3 + "L4 not run" if no GPU).
+- [x] T-025 [P] [US6] Render quality scorecard SSIM/PSNR/perceptual gate (AJ-82). Test `TestRenderScorecard` (**L4**: identical gate pass SSIM 1.000000 / PSNR 999.0 dB / perceptual 1.000000; changed albedo gate fail SSIM 0.974438 / PSNR 14.962 dB / perceptual 0.821391).
+- [x] T-026 [P] [US6] Debug channel captures normals/depth/albedo/roughness (AJ-89). Test `TestDebugChannels` (**L4**: PNGs `debug_albedo.png`, `debug_normals.png`, `debug_depth.png`, `debug_roughness.png`; center albedo (1.000, 0.000, 0.000), normals (0.502, 0.502, 1.000), depth 0.9459, roughness 0.3999).
+- [x] T-027 [US6] Slice S8 evidence block (explicit L4 statement). **L4 real-GPU run, not L3**: `./Build.sh --Config=Debug --Target=TestPassABDiff --Test --TestRepeatNum=2 --DumpFrames=4 --DumpDir=/tmp/s8_l4_ab` (exit 0), `TestRenderScorecard` to `/tmp/s8_l4_score` (exit 0), `TestDebugChannels` to `/tmp/s8_l4_debug` (exit 0); device `NVIDIA GeForce RTX 3090`, Vulkan 1.3.242; each dump dir holds timestamped frame PNGs plus `<Test>_evidence.json` with the L4 statement. `Engine/Scripts/deps/deps_doctor.sh` exit 0 before and after the render work after checking out the pinned submodule commits (no dependency upgrade).
 
 ## Phase 1 — Cross-cutting
 
