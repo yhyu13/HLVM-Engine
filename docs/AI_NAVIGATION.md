@@ -21,7 +21,12 @@ Extended 2026-09-09 (P0-114): added the docs/memory map below.
 | Roadmap #2 P0 plan | `docs/P0_PLAN_2026-09-09.md` | current |
 | Agent run history (ME/YOU) | `JOURNEY.md` (repo root) | appended per round |
 | Durable facts/gotchas | `.memory/project/patterns.md` | appended per round |
-| Pipeline working dir (cron) | `docs/BUILD_RESULT_*`, `OVERSEER_*`, `COMPETITION_*` | noise — ignore for navigation |
+| Pipeline working dir (cron) | `docs/archive/run-artifacts/` (was `docs/BUILD_RESULT_*`, `OVERSEER_*`, `COMPETITION_*`) | archived 2026-12-11 — ignore for navigation |
+
+**Archived 2026-12-11:** historical run artifacts (`COMPETITION_*`,
+`OVERSEER_*`, `BUILD_RESULT_*`, `PENDING_*`, `DIAGNOSTIC_*`, `SCORES/`,
+`VERIFY*`, `WIN_*`, `PHASE_*`, old goals) were moved under `docs/archive/`.
+They are reference-only; nothing in them is a specification.
 
 **Stale:** `docs/P0_CRITIQUE_2026-09-09.md` reviews a superseded P0 draft
 (P0-A01..A15) — the live P0 set is P0-101..115 in the roadmap #2 doc.
@@ -103,7 +108,7 @@ Every module has:
 CMakeLists.txt is **generated** from PyCMake scripts:
 - `GenerateCMakeProjects.sh` (root) — runs `Engine/Source/{Common,Runtime}/*_cmake.py`
 - A test target = `Test<Name>` is detected from `Test/Test<Name>.cpp`
-- Adding a new test file: drop it in the right `Test/`, rerun `./GenerateCMakeProjects.sh`, build
+- Adding a new test file: drop it in the right `Test/`, `git add` it, rerun `./GenerateCMakeProjects.sh`, build. Registration is glob-driven (`Common_cmake.py:287`), so an untracked test builds locally and vanishes on a fresh clone.
 
 Build artifact directory:
 ```

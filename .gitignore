@@ -85,3 +85,18 @@ docs/session-*.md
 # Agent worktrees (docs/GIT_WORKFLOW.md §4)
 .worktrees/
 node_modules/
+
+# Agent runtime state (untracked; durable memory/buglog stay tracked)
+.wolf/cron-state.json
+.wolf/cron-manifest.json
+.wolf/suggestions.json
+.wolf/designqc-report.json
+.wolf/cue-index.json
+.wolf/token-ledger.json
+.wolf/neocortex.json
+.wolf/hippocampus/
+.wolf/hooks/
+.wolf/plans/
+
+# Local service scratch data
+Engine/Scripts/Redis/tmp/
