@@ -44,8 +44,10 @@ checkable artifact. Do not mark a task complete without the artifact.
 
 ## Phase 1 — Slice S5: Observe (`US2`)
 
-- [ ] T-019 [P] [US2] "What just happened" timeline query over recent events (AJ-24). Test `TestTimelineQuery` (**L2**: query returns ordered tail).
-- [ ] T-020 [P] [US2] Anomaly detector → auto bug report with repro capsule (AJ-23). Test `TestAnomalyReport` (**L3**: injected spike → report + capsule written).
+- [x] T-019 [P] [US2] "What just happened" timeline query over recent events (AJ-24). Test `TestTimelineQuery` (**L2**: query returns ordered tail).
+- [x] T-020 [P] [US2] Anomaly detector → auto bug report with repro capsule (AJ-23). Test `TestAnomalyReport` (**L3**: injected spike → report + capsule written).
+
+**S5 evidence (2026-12-12)**: `TestTimelineQuery` returns an ordered tail (6 records → ticks 13/14/15; out-of-order append 30/10/20 sorts to 10/20/30; S2 JSONL ingest 5 events → tail `[103, 104]`); `TestAnomalyReport` injects a `frame_time_ms` spike and writes `anomaly_report.json` + `anomaly_capsule.json`, capsule replay `passed` final `0x97AD11C19E9696E6`; both tests `--TestRepeatNum=2` exit 0, and `./Build.sh --Module=Common --Test` exits 0 in Debug/RelWithDebInfo/Release with both tests passing twice per config.
 
 ## Phase 1 — Slice S6: ECS + prefab (`US5`)
 
