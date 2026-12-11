@@ -4,7 +4,7 @@
 **Prerequisites**: plan.md, spec.md
 **Tests**: Required — determinism, telemetry, ECS, and safety tasks ship their test in the same slice (no feature without an L-level artifact).
 **Organization**: Grouped by slice/worktree and user story. `[P]` = different files, safe to run in a parallel worktree.
-**Status 2026-12-12**: S1/S2 merged at `d57ed06`; S3/S6 at `258441f`; S4 at `8327aa2`; S8 at `2ebe896` (L4 on NVIDIA RTX 3090, Vulkan 1.3.242). Common L3 integration green after each pair. Remaining Phase-1: T-019/T-020 (S5) and T-028/T-029 (cross-cutting).
+**Status 2026-12-12 — Phase 1 complete**: S1/S2 merged at `d57ed06`; S3/S6 at `258441f`; S4 at `8327aa2`; S8 at `2ebe896` (L4 on NVIDIA RTX 3090); S5 at `4c27f44`; docs T-028/T-029 done. Final sweep: Runtime Debug exit 0 (<u>98</u> units, 6m22s) + Common Debug exit 0 (<u>70</u> units). Known flake CE-F07 recorded in `docs/TESTING.md`. The remaining 80 catalog features are deferred backlog (council cut).
 
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -66,8 +66,8 @@ checkable artifact. Do not mark a task complete without the artifact.
 
 ## Phase 1 — Cross-cutting
 
-- [ ] T-028 Update `docs/AI_NAVIGATION.md` and `AGENTS.md` with the loop entry points (snapshot, verdict, capsule, capability manifest).
-- [ ] T-029 Final L3 sweep: `./Build.sh --Test` and `./Build.sh --Module=Common --Test`; record exit codes.
+- [x] T-028 Update `docs/AI_NAVIGATION.md` and `AGENTS.md` with the loop entry points (snapshot, verdict, capsule, capability manifest).
+- [x] T-029 Final L3 sweep: `./Build.sh --Test` and `./Build.sh --Module=Common --Test`; record exit codes.
 
 ## Parallel execution map (Agent Manager worktrees)
 
