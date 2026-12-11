@@ -1436,3 +1436,81 @@ selected the first. If you want commit authority, say so by listing
 
 - [ ] Cron session to commit its own GI/Queue/competition set
 - [ ] Era-2 P1 execution (46 items) — still user-gated
+
+---
+
+## 2026-09-13 14:03 — Round 10 (EXEC: P0-A11 auto-DONE, P0-A07 verified+committed)
+
+### ME / YOU
+
+| What I did | What you (the user) said |
+|------------|--------------------------|
+| Interpreted "A" = advance-phrase (a) exec new P0 list, start at A11 | "A" |
+| Preflight grep for A11 (legacy CHECK): zero first-party hits → auto-DONE | |
+| Started A07 (deterministic seed): vertical slice | |
+| Wrote `Engine/Source/Common/Public/Utility/Deterministic/DeterministicRng.h` (splitmix64) | |
+| Wrote `Engine/Source/Common/Test/TestDeterministicRng.cpp` (4 RECORDs, 73 assertions) | |
+| Ran `./GenerateCMakeProjects.sh` → auto-registered new test target | |
+| First build failed: `-Werror,-Wnewline-eof` | |
+| Fixed: added trailing newlines | |
+| Second build+test: **PASS** (1/1 Passed, 100% tests passed, 0.38s) | |
+| Committed: `fde1cf7 [P0-A07] FDeterministicRng: ...` on `rhi2` | |
+| Discovered Build.sh bug: --TestRepeatNum=2 race kills ctest log; workaround = --TestRepeatNum=1 | |
+| Updated `docs/P0_CRITIQUE_2026-09-09.md` with round 10 results section | |
+
+### Lessons
+
+1. **Vertical slice is the right shape for "first exec after 9 rounds of planning."** The loop's `tdd` pillar: write test first, then impl, then build+run. ~130 lines, ~3 min wall. No scope creep.
+
+2. **PyCMake auto-discovers Test*.cpp via glob.** No manual CMakeLists.txt edit needed; CMakeLists.txt is even .gitignored. This means: drop the test file in `Test/`, run `./GenerateCMakeProjects.sh`, build. Future test additions are 1-step.
+
+3. **`-Werror` is unforgiving but correct.** Caught the missing trailing newline in seconds. The convention "no trailing whitespace" from AGENTS.md is enforced by the compiler. Don't fight it; append the newline.
+
+4. **Build.sh wrapper has a race condition.** `timeout 120 ... &` + `tee` loses the "100% tests passed" line. Tests pass, wrapper reports failure. Workaround: `--TestRepeatNum=1`. **This is a bug worth filing** but out of scope for P0-A07; flagged for later.
+
+5. **Auto-DONE via preflight grep is a real outcome.** A11 found zero hits → item was already done in round 1's HLVM_TEST_EXPECT_* migration. The loop's critic-time prediction ("may find nothing, zero hits = auto-DONE") was correct. ~30 sec to verify vs 1-2 h estimated exec.
+
+6. **First-party + third-party grep distinction matters.** The naive `grep -rn "CHECK(" Engine/Source/` hits third-party boost-test, stb_vorbis, etc. Always filter `Engine/Source/Common/` + `Engine/Source/Runtime/` only, exclude `Dependency/`, `Build/`, `ThirdParty/`, `vcpkg_installed/`.
+
+### Risks
+
+| Risk | Mitigation |
+|------|------------|
+| Build.sh race masks real failures (false negative) | Round 11: file issue, fix or document; for now use --TestRepeatNum=1 |
+| Splitmix64 chosen for one implementation; user may want xoshiro / PCG | Header is constexpr static; future swap is one impl change |
+| Auto-DONE items go unrecorded | Always update P0_CRITIQUE exec table even for auto-DONE |
+| Other P0 items may also auto-DONE on preflight | Round 11: run preflight for A05/A02 next (both cheap) |
+
+### TODO
+
+- [ ] Round 11 (next exec): A05 (runtime validation toggle) — preflight first
+- [ ] Round 12+: A02 (timeline semaphores) → A03 (descriptor versioning) in order from P0_CRITIQUE exec table
+- [ ] File Build.sh race-condition issue (separate from P0 work)
+- [ ] User can request: continue P0-A* exec, or pivot to old P0 (round 1 + round 5 KEEP drafts)
+
+---
+
+## Checkpoint — Round 8: binding-384 adopted and fixed (2026-09-13)
+
+| ME | AI |
+|----|----|
+| "go"（4 天后）| Cron 停滞在 Cycle 32（9-08 后无提交）。TestPathTraceGI 仍红，卡被遗弃——认领。 |
+| | 定位：384 = URegShift → shader 的 u0/Output；shader 注释说"已回退单 set"，FGIPass v248 还是双 layout。spirv-cross 反射证实两 blob 都是 set0/384。 |
+| | 反证：ReSTIR 也报同样的 validation ERROR 但断言宽所以"绿"——坏的静默面比红的大。 |
+| | 修复：UAV 并入 set-0 layout + 单 binding set。撞上 ValidateAgainstLayout 顺序敏感（t9 数组要排 UAV 后），修第二刀。 |
+| | TestPathTraceGI 红→绿；Runtime 全套件 45/45 EXIT=0——完整性修复后首次全绿。 |
+
+### Lessons
+
+1. **红测试是资产不是噪音。** cron 的 Test.h 完整性修复把一个藏了很久的
+   真 bug 翻了出来——然后管线自己停更了 4 天。完整性工作和修复工作要配套。
+2. **spirv-cross 反射是绑定层 bug 的照妖镜。** "shader 说什么"和"引擎说什么"
+   各反射一次，矛盾自己走出来。
+3. **宽断言掩护坏输出。** ReSTIR 带着同样的错"绿"了很久——输出内容断言
+   是 GI 测试的底线。
+
+### TODO
+
+- [ ] 工作区已积累 5 轮 + roadmap#2 的全部改动，未提交。下次用户给信号时
+  建议分批提交（Common 修复 / Runtime 修复 / 测试框架 / 文档）
+- [ ] Roadmap #2 P1/P2（46+39 项）待选方向

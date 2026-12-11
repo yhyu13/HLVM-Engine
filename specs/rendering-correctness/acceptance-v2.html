@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HLVM-Engine — Rendering Correctness Gate v2 Acceptance</title>
+<style>
+  :root { --ink:#151515; --muted:#5f5f5f; --line:#d9d5cd; --paper:#f7f5f1; --ok:#0f5c4a; --warn:#a5481d; --bad:#8a1f1f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:48px 40px 72px; }
+  header { display:flex; justify-content:space-between; gap:32px; align-items:flex-end; border-bottom:2px solid var(--ink); padding-bottom:18px; }
+  h1 { font-size:32px; line-height:1.1; margin:0 0 8px; letter-spacing:-.02em; }
+  h2 { font-size:18px; margin:34px 0 12px; }
+  .sub { color:var(--muted); margin:0; }
+  .stamp { text-align:right; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+  .banner { margin:22px 0 8px; padding:14px 18px; border-left:5px solid var(--warn); background:#fff; }
+  .banner b { color:var(--warn); }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:22px 0 30px; }
+  .kpi { background:#fff; border:1px solid var(--line); padding:15px 17px; }
+  .kpi b { display:block; font-size:26px; line-height:1; margin-bottom:7px; }
+  .kpi span { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.07em; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); }
+  th, td { text-align:left; padding:9px 11px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14px; }
+  th { font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); background:#f1eee8; }
+  tr:last-child td { border-bottom:0; }
+  code { font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; background:#eeeae3; padding:1px 5px; }
+  .ok { color:var(--ok); font-weight:600; }
+  .warn { color:var(--warn); font-weight:600; }
+  .bad { color:var(--bad); font-weight:600; }
+  .shots { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+  figure { margin:0; background:#fff; border:1px solid var(--line); padding:10px; }
+  figure img { width:100%; display:block; background:#222; }
+  figcaption { color:var(--muted); font-size:12px; padding-top:7px; }
+  footer { margin-top:34px; border-top:1px solid var(--line); padding-top:14px; color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Rendering Correctness Gate — v2</h1>
+      <p class="sub">HLVM-Engine · spec <code>specs/rendering-correctness</code> · base <code>rhi2</code> @ <code>5e1c76b</code></p>
+    </div>
+    <div class="stamp">Acceptance run<br>2026-11-10<br>RTX 3090 · Vulkan 1.3.242</div>
+  </header>
+
+  <div class="banner"><b>In review.</b> All 10 implementation tasks are DONE, but the files are uncommitted and no PR exists. Delivery gates D0–D3 are listed below and require user authorization.</div>
+
+  <section class="grid">
+    <div class="kpi"><b>10/10</b><span>Implementation tasks</span></div>
+    <div class="kpi"><b>41</b><span>Metric assertions</span></div>
+    <div class="kpi"><b>4</b><span>Gated render tests</span></div>
+    <div class="kpi"><b>84/84</b><span>Shader blobs match</span></div>
+  </section>
+
+  <h2>Executed checks</h2>
+  <table>
+    <thead><tr><th>Check</th><th>Command</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Metrics unit tests</td><td><code>TestImageMetrics</code> (2 repeats)</td><td class="ok">exit 0 · 10 tests · 41 assertions</td></tr>
+      <tr><td>PathTraceGI positive</td><td><code>HLVM_DUMP_PTGI=1 ./TestPathTraceGI</code></td><td class="ok">exit 0 · mean 0.8565 · lag1 0.7781 · lag1v 0.7654 · HF 0.2465 · refCorr 0.6145</td></tr>
+      <tr><td>PathTraceGI negative</td><td><code>HLVM_PT_ACCUM_FRAMES=1 ./TestPathTraceGI</code></td><td class="ok">exit 1 · horizontal lag-1 too low</td></tr>
+      <tr><td>ReSTIR gate</td><td><code>HLVM_RGI_MINIMIZED=1 ./TestReSTIR_GI_Temporal</code></td><td class="ok">exit 0 · lag1 0.9988 · lag1v 0.9988 · HF 0.0053</td></tr>
+      <tr><td>CornellBoxGI positive</td><td><code>./TestCornellBoxGI</code></td><td class="ok">exit 0 · mean 0.6570 · lag1 0.9971 · lag1v 0.9990 · HF 0.0105</td></tr>
+      <tr><td>CornellBoxGI negative</td><td><code>HLVM_CORNELL_FORCE_BLACK=1 ./TestCornellBoxGI</code></td><td class="ok">exit 1 · black frame rejected</td></tr>
+      <tr><td>RTShadowsGBuffer positive</td><td><code>./TestRTShadowsGBuffer</code></td><td class="ok">exit 0 · mean 0.1831 · lag1 0.9483 · lag1v 0.9413 · HF 0.1033</td></tr>
+      <tr><td>RTShadowsGBuffer negative</td><td><code>HLVM_RTSHADOWS_FORCE_BLACK=1 ./TestRTShadowsGBuffer</code></td><td class="ok">exit 1 · black frame rejected</td></tr>
+      <tr><td>Shader drift guard</td><td><code>python3 Scripts/check_shader_blobs.py</code></td><td class="ok">17 configs · 84 blobs · 0 failures</td></tr>
+      <tr><td>Shader drift negative</td><td>tamper one tracked blob, run <code>--limit</code></td><td class="ok">exit 1 · <code>FAIL: drift</code> · blob restored</td></tr>
+      <tr><td>Common suite</td><td><code>./Build.sh --Module=Common --Config=Debug --Test</code></td><td class="ok">17/17 binaries · exit 0</td></tr>
+      <tr><td>Runtime Debug suite</td><td><code>./Build.sh --Config=Debug --Test</code></td><td class="ok">45 binaries · exit 0 · all four gated tests pass</td></tr>
+      <tr><td>Delivery gates</td><td>D0–D3</td><td class="warn">PENDING · no commit / PR / review</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Visual evidence</h2>
+  <div class="shots">
+    <figure>
+      <img src="../../Engine/Source/Runtime/Test/TestPathTraceGI_Data/dumps/verify_contact_sheet_2026-11-09.png" alt="PathTraceGI contact sheet">
+      <figcaption>PathTraceGI: 1-frame noise rejected; 16-frame structure passes; raw HDR Accum clips; AccumAvg is the usable evidence image.</figcaption>
+    </figure>
+    <figure>
+      <img src="../../Engine/Source/Runtime/Test/TestPathTraceGI_Data/dumps/verify_contact_sheet_rc10_2026-11-09.png" alt="Four gated tests contact sheet">
+      <figcaption>Four gated tests: PathTraceGI 16f/1f, CornellBoxGI (green left / red right), RTShadowsGBuffer (Sponza + RT shadows).</figcaption>
+    </figure>
+  </div>
+
+  <h2>Delivery gates</h2>
+  <table>
+    <thead><tr><th>Gate</th><th>Task</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>D0</td><td>Stage <code>specs/</code>, <code>ImageMetrics.h</code>, <code>TestImageMetrics.cpp</code>, <code>Scripts/check_shader_blobs.py</code>, <code>docs/TESTING.md</code>, modified tests</td><td class="warn">PENDING</td></tr>
+      <tr><td>D1</td><td>Decide and commit/revert the 176-line <code>FGIPass</code> fix</td><td class="warn">PENDING</td></tr>
+      <tr><td>D2</td><td>Open PR with <code>Refs #N</code></td><td class="warn">PENDING</td></tr>
+      <tr><td>D3</td><td>Independent review with APPROVED and reviewed SHA</td><td class="warn">PENDING</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Known limitations</h2>
+  <table>
+    <tbody>
+      <tr><td>Coverage</td><td>Four render tests are gated; the rest still return true without measuring an image.</td></tr>
+      <tr><td>RC-04</td><td><code>AccumAvg</code> is written but not asserted non-clipped; a future clipping regression would need visual inspection.</td></tr>
+      <tr><td>ReSTIR thresholds</td><td>0.60 / 0.40 are loose (measured 0.9988 / 0.0053); they catch catastrophic regressions only.</td></tr>
+      <tr><td>Shader warnings</td><td>Generated source-tree <code>GIPathTracing.sblob</code> and stale <code>SSAO_cs.sblob</code> are warnings, not drift.</td></tr>
+      <tr><td>Wrapper</td><td><code>Build.sh --Test</code> can report a false failure under parallel load; per-test exit codes are the authority until CE-F07 is fixed.</td></tr>
+    </tbody>
+  </table>
+
+  <footer>Evidence logs: <code>/tmp/runtime_suite3.log</code>, <code>/tmp/common_suite2.log</code>, <code>/tmp/check_shader_blobs2.log</code>, <code>/tmp/shader_negative.log</code>. Independent PNG measurement matches the logged float metrics within 8-bit quantization.</footer>
+</main>
+</body>
+</html>

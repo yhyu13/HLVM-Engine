@@ -1,15 +1,127 @@
 # HLVM-Engine Agent Guidelines
 
+> One line: a UE-inspired personal C++20 game engine (memory management, RHI/Vulkan rendering, scene graph, telemetry), used to sharpen the Linux toolchain and C++20; it does not cover game-content/animation production workflows.
+
+## Agent Workflow
+
+### Fact priority
+
+When documents conflict: **current code > `AGENTS.md` / `.specify/memory/constitution.md` > old long-form docs under `docs/`**. The constitution and this file are peer rule sources; if they disagree, stop and ask the user. `docs/COMPETITION_*`, `docs/PIPELINE_HEALTH_*`, `docs/OVERSEER_*` and `docs/BUILD_RESULT_*` are historical run artifacts, not specifications.
+
+### Read first
+
+| File | Content |
+|---|---|
+| `.specify/memory/constitution.md` | ratified project principles (Spec Kit) |
+| `specs/<feature>/spec.md` | behaviour source for the active feature |
+| `specs/<feature>/tasks.md` | task list mapped to PR slices |
+| `specs/core-library-review/findings.md` | verified Common P0/P1 findings and F-01..F-05 fix slices |
+| `docs/GIT_WORKFLOW.md` | issue → spec → slices → worktrees → PR → review → merge |
+| `docs/REVIEW.md` | reviewer checklist and APPROVED format |
+| `docs/TESTING.md` | verification levels (L1 compile / L2 behaviour / L3 full suite / L4 real GPU) |
+
+### Hard red lines
+
+1. Do not `commit` / `push` without an explicit user instruction. Never push to `main`, never force-push `main`, never `git stash` (it leaks across worktrees).
+2. **Default base is `main`.** Before new work, run `git branch --show-current`. If it is not `main` and the user did not explicitly name a branch or worktree, STOP immediately and tell the user; do not auto-switch and do not branch off the current checkout.
+3. An issue may produce **one or many PR slices**. Every slice has its own branch, its own worktree, and its own PR. State the base branch in the issue: `main` by default; `rhi2` only when the user explicitly asks for the RHI integration branch.
+4. **Never close an issue.** Only the user closes issues. Update the issue at every slice boundary: branch/PR link, status, evidence, blockers, next step.
+5. The PR body says `Refs #N`; never use Closes/Fixes/Resolves.
+6. Evidence precedes "done": give the command, exit code, and key output line. If it was not run, say it was not verified.
+7. Never commit keys, user data, `Binary/`, `Build/`, `Testing/`, `*.log`, frame dumps, absolute machine paths, or generated `CMakeLists.txt`.
+8. One file, one writer. Parallel agents split by `.github/CODEOWNERS`, not by task name.
+
+### Starting new work
+
+1. Run `git branch --show-current`.
+2. If the output is `main`, proceed.
+3. If the output is not `main` and the user did not name a branch or worktree for this task: stop and say, "current checkout is `<branch>`, not `main`; confirm the branch/worktree before I start." Do not proceed on a guess.
+4. After authorization: `git fetch origin && git worktree add -b <type>/<issue>-<slug> .worktrees/<type>-<issue>-<slug> origin/main`.
+5. Never create a worktree from a non-`main` base unless the user explicitly names that base.
+
+### Merge gates
+
+Run every gate in the target-base checkout before merging. Any failure stops the merge.
+
+1. `git fetch origin`.
+2. **Clean-base gate — this is how unstaged files are checked.** In the base checkout, `git status --porcelain` must be empty, including untracked files. Any modification is a merge blocker: stop, list the dirty paths, and ask the user to commit or discard them. The agent never stashes.
+3. **Conflict gate.** With a clean base:
+   `git merge-tree $(git merge-base origin/<base> origin/<head>) origin/<base> origin/<head>` must contain no `changed in both` section. That command always exits 0, so grep the output; never trust the exit code.
+4. **PR state gate.** With `gh`: `gh pr view <N> --json mergeable,mergeStateStatus` → `MERGEABLE` / `CLEAN`. Without `gh` (not installed on this machine as of 2026-11-01), check the PR page and verify the merge base locally.
+5. **Verification gate.** The slice's verification command passes; no out-of-scope paths and no red-line content.
+6. **Review gate.** An APPROVED from a reviewer who is not the author and does not share the session, including the rerun result and reviewed SHA. Any new commit / rebase / force-push after review voids the approval.
+
+### Issue stewardship
+
+- The agent never closes issues; only the user does.
+- Update the issue more often than you report in chat: after the spec lands, when a slice starts, when a PR opens, after review, and after merge. Keep it to a short status block, not a narrative.
+- One issue can have multiple PRs. Record the slice plan and merge order in the issue and mark each slice `pending / in review / merged`.
+- Do not relabel, reassign, reopen, or close an issue without user instruction.
+
+### Spec workflow (Spec Kit)
+
+Spec Kit 1.3.2 is installed; commands are skills under `.claude/skills/speckit-*`, artifacts under `specs/` with machine-local state in `.specify/`.
+
+1. `/speckit-constitution` — principles are ratified in `.specify/memory/constitution.md`; amend only with user approval.
+2. `/speckit-specify` — write `specs/<feature>/spec.md` from the issue. Every user story must be independently testable.
+3. `/speckit-clarify` (optional) → `/speckit-plan` → `/speckit-tasks`.
+4. The spec/plan/tasks commit is the **first PR slice** for the issue. It must land on `main` before parallel implementation slices start.
+5. Map `tasks.md` groups to PR slices. One slice = one branch + one worktree + one PR. Parallel slices must not touch the same files; if they do, serialize or re-split.
+6. `/speckit-implement` per slice, then `/speckit-converge` until it reports converged.
+7. Keep `spec.md`, `tasks.md`, and the issue in sync. The issue is the tracker; `spec.md` is the behaviour source.
+
+Spec Kit does not replace the build/test evidence required by `docs/TESTING.md`. Files managed by `specify` (`.claude/skills/speckit-*`, `.specify/templates/`, `.specify/scripts/`) are generated; do not hand-edit them, customize through Spec Kit presets or project-local overrides.
+
+### Verification baseline
+
+- Local change: `./GenerateCMakeProjects.sh && ./Build.sh --Config=Debug --Target=<Test>`
+- Behaviour change: `./Build.sh --Config=Debug --Target=<Test> --Test --TestRepeatNum=2`
+- Cross-module / pre-delivery: `./Build.sh --Test` (Runtime) and `./Build.sh --Module=Common --Test` (Common)
+- Render / GPU change: L4 with frame-dump or screenshot evidence (`--DumpFrames=N --DumpDir=<path>`)
+- `ctest -j N` is banned (mallocator failures; see `Engine/Source/Runtime/Build.sh:254`). CI green does not mean the local build works.
+
+Level selection rules live in `docs/TESTING.md`.
+
+### Context discipline
+
+- Do not read unchanged files end to end; re-read with offset/limit.
+- Write full build/test output to a git-ignored log and read only the tail (≤40 lines); capture the exit code immediately.
+- Run `git diff --stat` first and expand only the files under review.
+- List files with `git ls-files`; locate with `grep -l`, then read.
+- `docs/` holds 1800+ historical telemetry files. Never read or grep the whole directory; open only explicit filenames.
+
+### Project-specific constraints
+
+- `.hlsl` and its compiled `.sblob` must change in the same PR. The 76 `.sblob` files are tracked build artifacts; editing HLSL without rebuilding the blob means the change does not take effect. Verify with `python3 Scripts/check_shader_blobs.py` (17 configs, 84 blobs; requires generated Runtime `CMakeLists.txt` and `VULKAN_SDK`).
+- New `Engine/Source/{Common,Runtime}/Test/*.cpp` files are registered by glob (`Common_cmake.py:287`). `git add` the file; an untracked test builds locally and disappears on a fresh clone.
+- `CMakeLists.txt` is generated by PyCMake and git-ignored. Never hand-edit or commit it.
+- Shader/test data lives in `Engine/Source/Runtime/Test/<TestName>_Data/`; load it through `GExecutablePath`, not the working directory.
+- Render tests need a real Vulkan device. Without a GPU the change stops at L3 and the PR must say L4 was not run.
+- Scripts are bash-first; on PowerShell 5.1 there is no `&&`, and long PR bodies go through `--body-file`.
+- `.claude/skills/` is tracked (agent skills are project content); the rest of `.claude/` stays git-ignored. Spec Kit skills are managed by `specify` and refreshed with `specify integration upgrade claude`.
+
+### Distillation discipline
+
+- Do not edit this file or `.memory/` directly (except filling bootstrap placeholders). Write learned pitfalls, conventions, and facts to `.agent/inbox/<YYYY-MM-DD>-<short-name>.md` using the front matter in `.agent/inbox/README.md`.
+- A human reviews the inbox periodically. Entries marked `suspected` without evidence are deleted.
+
+### Language
+
+Docs, code, comments, and commit messages are English. Conversation with the user may be Chinese.
+
+---
+
 ## Build & Test Commands
 
 ```bash
 ./GenerateCMakeProjects.sh    # Generate CMakeLists.txt from PyCMake
-./Build.sh --Test              # Run ALL tests
+./Build.sh --Test              # Runtime suite (the default module)
+./Build.sh --Module=Common --Test                         # Common suite
 ./Build.sh --Config=Debug --Target=TestSceneGraphNode --Test  # Single test
 ./Build.sh --Rebuild --Test --TestRepeatNum=2  # Rebuild + repeat
 ```
 
-**Options**: `--Config=<Debug|RelWithDebInfo|Release>`, `--Target=<name>`, `--Test`, `--TestRepeatNum=N`, `--Jobs=N`, `--Clean`, `--Rebuild`, `--Verbose`, `--GraphViz`, `--GPerf`
+**Options**: `--Module=<Runtime|Common>`, `--Config=<Debug|RelWithDebInfo|Release>`, `--Target=<name>`, `--Test`, `--TestRepeatNum=N`, `--Jobs=N`, `--Clean`, `--Rebuild`, `--Verbose`, `--GraphViz`, `--GPerf`, `--DumpFrames=N`, `--DumpDir=<path>`
 
 **WARNING**: Don't use `ctest -j N` - causes mallocator errors.
 
@@ -71,7 +183,11 @@ using FByteBuffer = std::span<TBYTE>;
 ```
 
 ### Error Handling
-**NO exceptions** - disabled for performance.
+Normal control flow must not throw: exceptions are disabled for performance.
+Assertion failure is the exception boundary — `HLVM_ASSERT` / `HLVM_ENSURE` dump
+the crash state and then throw `std::runtime_error` so the test harness can
+report the failure. `HLVM_SEGFAULT_INLINE` is a deliberate crash path, not a
+recoverable error.
 
 ```cpp
 HLVM_ASSERT(condition);                    // Dev only
@@ -407,6 +523,66 @@ ShadowPass.RenderInstanced(CmdList, ShadowDesc);
 
 ---
 
+## Frame Dump (Generic Render Debugging)
+
+Generic frame dump utility for render tests via `FRenderPassDumper` (header: `Engine/Source/Runtime/Public/Image/FRenderPassDumper.h`).
+
+```cpp
+#include "Image/FRenderPassDumper.h"
+
+class FSponzaDeferredPass : public IRenderPass {
+    FRenderPassDumper mFrameDumper;  // RAII - auto cleanup
+
+    bool Initialize(...) {
+        mFrameDumper.Initialize(NvrhiDevice, nvrhi::Format::RGBA16_FLOAT);
+        mFrameDumper.SetTestName(TXT("TestSponzaDeferred"));
+    }
+
+    void Render(...) {
+        // ... render to HDRTexture ...
+
+        if (mFrameDumper.IsEnabled()) {
+            mFrameDumper.BeginDump(NvrhiDevice, HDRTexture.Get(), width, height);
+        }
+
+        // ... more rendering ...
+
+        if (mFrameDumper.IsEnabled()) {
+            if (mFrameDumper.EndDump(CmdList)) {
+                HLVM_LOG(LogTest, info, TXT("Dumped: frame {}"), mFrameDumper.GetCurrentFrame());
+            }
+            if (mFrameDumper.IsLastFrame()) {
+                return;  // Skip blit on last frame
+            }
+        }
+
+        // ... blit to screen ...
+    }
+};
+```
+
+Environment variables:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `HLVM_DUMP_RT` | (none) | Enable frame dump when set |
+| `HLVM_DUMP_FRAMES` | 4 | Number of frames to dump |
+| `HLVM_DUMP_DIR` | (auto) | Output directory override |
+
+```bash
+# Direct env var (any test binary)
+HLVM_DUMP_RT=1 ./Binary/.../TestSponzaDeferred
+HLVM_DUMP_RT=1 HLVM_DUMP_FRAMES=8 HLVM_DUMP_DIR=/tmp ./Binary/.../TestSponzaDeferred
+
+# Via Build.sh (sets the env vars for the test run)
+./Build.sh --Config=Debug --Target=TestRTShadowsGBuffer --Test --DumpFrames=4
+./Build.sh --Config=Debug --Target=TestRTShadowsGBuffer --Test --DumpFrames=2 --DumpDir=/tmp/my_dumps
+```
+
+Output goes to `Engine/Source/Runtime/Test/<TestName>_Data/` (or `--DumpDir`) with timestamped filenames. Dumps are evidence, not repository content — keep them out of git.
+
+---
+
 ## Key Files
 
 | File | Purpose |
@@ -432,13 +608,15 @@ ShadowPass.RenderInstanced(CmdList, ShadowDesc);
 - **PyCMake** (`Runtime_cmake.py`) generates CMakeLists.txt
 - **vcpkg** fork at `Engine/Source/Dependency/vcpkg` for dependencies
 - **NVRHI**: Forked at `https://github.com/yhyu13/NVRHI.git`
+- **Dependencies** (vcpkg fork at `Engine/Source/Dependency/vcpkg`): graphics (Vulkan, GLFW3, GLM), compression (zstd, Botan3), scripting (LuaJIT, sol2), profiling (Tracy, gperftools).
+- `CMakeLists.txt` is generated output; regenerate with `./GenerateCMakeProjects.sh`, never edit it by hand.
 
 ---
 
 ## Pre-Flight Checklist
-1. Read `AGENTS.md` and relevant skills in `.opencode/skills/`
+1. Read `AGENTS.md`, then the workflow docs in `docs/` and relevant project skills in `.claude/skills/`.
 2. Build single test: `./Build.sh --Config=Debug --Target=<Test> --Test`
-3. Verify compilation before proceeding
+3. Verify compilation before proceeding; record the command and exit code.
 
 ---
 

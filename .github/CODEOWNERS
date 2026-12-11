@@ -1,0 +1,28 @@
+# One path, one writer. Parallel worker splitting follows these entries, not task names.
+# TODO(agent): replace @yhyu13 with the team handle if ownership is shared.
+# DELETED-ON-PURPOSE: no catch-all "*" line — an unowned path must be added explicitly.
+
+/AGENTS.md                                 @yhyu13
+/CLAUDE.md                                 @yhyu13
+/JOURNEY.md                                @yhyu13
+/.agent/                                   @yhyu13
+/.specify/                                 @yhyu13
+/.claude/skills/                           @yhyu13
+/specs/                                    @yhyu13
+/docs/                                     @yhyu13
+/.github/                                  @yhyu13
+/.gitignore                                @yhyu13
+/Build.sh                                  @yhyu13
+/GenerateCMakeProjects.sh                  @yhyu13
+/Setup.sh                                  @yhyu13
+
+/Engine/Source/Common/                     @yhyu13
+/Engine/Source/Runtime/Public/             @yhyu13
+/Engine/Source/Runtime/Private/            @yhyu13
+/Engine/Source/Runtime/Test/               @yhyu13
+/Engine/Source/Runtime/Shader/             @yhyu13
+/Engine/Source/Dependency/                 @yhyu13
+/Engine/Source/Plugin/                     @yhyu13
+
+/Samples/                                  @yhyu13
+/Scripts/                                  @yhyu13
