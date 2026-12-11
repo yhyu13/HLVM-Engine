@@ -4,11 +4,8 @@
 **Prerequisites**: plan.md, spec.md
 **Tests**: Required — determinism, telemetry, ECS, and safety tasks ship their test in the same slice (no feature without an L-level artifact).
 **Organization**: Grouped by slice/worktree and user story. `[P]` = different files, safe to run in a parallel worktree.
-**Status 2026-12-11**: S1 (T-001..T-005) and S2 (T-006..T-009) merged at `d57ed06`; S3 (T-010..T-013) and S6 (T-021..T-023) merged at `258441f`. Integrated Common L3 build+suite exit 0 after each pair.
-**Status 2026-12-12**: S3 (T-010..T-013) implemented in `slice/s3-world` (base `dev` f22ff50) as a headless `Common/Public/World` core; L2 round-trip/diff/digest tests pass and the Common L3 suite exits 0. Pending review and merge.
-**Status 2026-12-12**: S8 (T-024..T-027) implemented in `slice/s8-render` (base `dev`); L4 run on NVIDIA RTX 3090 (Vulkan 1.3.242) with `--DumpFrames=4`; all three render-evidence tests pass. Pending review and merge.
+**Status 2026-12-12**: S1/S2 merged at `d57ed06`; S3/S6 at `258441f`; S4 at `8327aa2`; S8 at `2ebe896` (L4 on NVIDIA RTX 3090, Vulkan 1.3.242). Common L3 integration green after each pair. Remaining Phase-1: T-019/T-020 (S5) and T-028/T-029 (cross-cutting).
 
-**Status 2026-12-12 (S4)**: S4 (T-014..T-018) implemented in `slice/s4-replay` (base `dev`) as a headless `Common/Public/Replay` core (L2) plus `Scripts/ai_tools/patch_gate.py` + `auto_rollback.py` with hermetic temp-repo L3 tests; Common L3 suite exits 0.
 
 ## Format: `[ID] [P?] [Story] Description`
 
