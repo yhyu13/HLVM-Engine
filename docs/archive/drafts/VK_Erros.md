@@ -1,0 +1,29 @@
+
+# 1, NVRHI no commandlist open, close, exec each frame but we still hit present each frame
+
+[2026-04-11 06:23:14.525] error: T[0x7f3b09d4a840] LogRHI:[DeviceManagerVk5_Misc.cpp:112] [Vulkan] ERROR: Validation Error: [ VUID-VkPresentInfoKHR-pImageIndices-01430 ] Object 0: handle = 0x562bb0bc8c70, type = VK_OBJECT_TYPE_QUEUE; | MessageID = 0x48ad24c6 | vkQueuePresentKHR(): pPresentInfo->pSwapchains[0] images passed to present must be in layout VK_IMAGE_LAYOUT_PRESENT_SRC_KHR or VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR but is in VK_IMAGE_LAYOUT_UNDEFINED. The Vulkan spec states: Each element of pImageIndices must be the index of a presentable image acquired from the swapchain specified by the corresponding element of the pSwapchains array, and the presented image subresource must be in the VK_IMAGE_LAYOUT_PRESENT_SRC_KHR or VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR layout at the time the operation is executed on a VkDevice (https://vulkan.lunarg.com/doc/view/1.3.280.0/linux/1.3-extensions/vkspec.html#VUID-VkPresentInfoKHR-pImageIndices-01430)
+
+# 2, NVRHI resource not destroyed before device destroy, this is a lifecycle issue, must be some static/global/local resource not reset before device destroy
+
+VUID-vkDestroyDevice-device-05137(ERROR / SPEC): msgNum: 1215490720 - Validation Error: [ VUID-vkDestroyDevice-device-05137 ] Object 0: handle = 0x4fac1c0000000032, name = :main, type = VK_OBJECT_TYPE_SHADER_MODULE; | MessageID = 0x4872eaa0 | vkCreateDevice():  OBJ ERROR : For VkDevice 0x5575c61fbdf0[], VkShaderModule 0x4fac1c0000000032[:main] has not been destroyed. The Vulkan spec states: All child objects created on device must have been destroyed prior to destroying device (https://vulkan.lunarg.com/doc/view/1.3.280.0/linux/1.3-extensions/vkspec.html#VUID-vkDestroyDevice-device-05137)
+    Objects: 1
+        [0] 0x4fac1c0000000032, type: 15, name: :main
+VUID-vkDestroyDevice-device-05137(ERROR / SPEC): msgNum: 1215490720 - Validation Error: [ VUID-vkDestroyDevice-device-05137 ] Object 0: handle = 0xea7170000000031, name = :main, type = VK_OBJECT_TYPE_SHADER_MODULE; | MessageID = 0x4872eaa0 | vkCreateDevice():  OBJ ERROR : For VkDevice 0x5575c61fbdf0[], VkShaderModule 0xea7170000000031[:main] has not been destroyed. The Vulkan spec states: All child objects created on device must have been destroyed prior to destroying device (https://vulkan.lunarg.com/doc/view/1.3.280.0/linux/1.3-extensions/vkspec.html#VUID-vkDestroyDevice-device-05137)
+    Objects: 1
+        [0] 0xea7170000000031, type: 15, name: :main
+VUID-vkDestroyDevice-device-05137(ERROR / SPEC): msgNum: 1215490720 - Validation Error: [ VUID-vkDestroyDevice-device-05137 ] Object 0: handle = 0xa808d50000000033, type = VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT; | MessageID = 0x4872eaa0 | vkCreateDevice():  OBJ ERROR : For VkDevice 0x5575c61fbdf0[], VkDescriptorSetLayout 0xa808d50000000033[] has not been destroyed. The Vulkan spec states: All child objects created on device must have been destroyed prior to destroying device (https://vulkan.lunarg.com/doc/view/1.3.280.0/linux/1.3-extensions/vkspec.html#VUID-vkDestroyDevice-device-05137)
+    Objects: 1
+        [0] 0xa808d50000000033, type: 20, name: NULL
+
+
+# Ray tracing
+
+[2026-04-28 16:11:34.001] error: T[0x7f968fd16840] LogRHI:[DeviceManagerVk5_Misc.cpp:113] [Vulkan] ERROR: Validation Error: [ VUID-vkCmdTraceRaysKHR-None-08608 ] Object 0: handle = 0x55d6aea0f5b0, type = VK_OBJECT_TYPE_COMMAND_BUFFER; Object 1: handle = 0x808562000000003f, type = VK_OBJECT_TYPE_PIPELINE; | MessageID = 0x29056f6a | vkCmdTraceRaysKHR():  VkPipeline 0x808562000000003f[] doesn't set up VK_DYNAMIC_STATE_VIEWPORT|VK_DYNAMIC_STATE_SCISSOR, but it calls the related dynamic state setting commands. The Vulkan spec states: If a pipeline is bound to the pipeline bind point used by this command, there must not have been any calls to dynamic state setting commands for any state not specified as dynamic in the VkPipeline object bound to the pipeline bind point used by this command, since that pipeline was bound (https://vulkan.lunarg.com/doc/view/1.3.280.0/linux/1.3-extensions/vkspec.html#VUID-vkCmdTraceRaysKHR-None-08608)
+
+# Accetable wraning
+
+## RTX 3090 driver version not support maintainance5 which is vk 1.4 feat
+[2026-04-29 06:59:33.722] error: T[0x7f5e7d2d7880] LogRHI:[DeviceManagerVk5_Misc.cpp:113] [Vulkan] ERROR: Validation Error: [ VUID-VkRayTracingPipelineCreateInfoKHR-pNext-pNext ] Object 0: handle = 0x5619b97e1030, type = VK_OBJECT_TYPE_INSTANCE; | MessageID = 0x4ad59f86 | vkCreateRayTracingPipelinesKHR(): pCreateInfos[0].pNext<VkPipelineCreateFlags2CreateInfoKHR> extended struct requires the extensions VK_KHR_maintenance5. The Vulkan spec states: Each pNext member of any structure (including this one) in the pNext chain must be either NULL or a pointer to a valid instance of VkPipelineCreateFlags2CreateInfoKHR, VkPipelineCreationFeedbackCreateInfo, or VkPipelineRobustnessCreateInfoEXT (https://vulkan.lunarg.com/doc/view/1.3.280.0/linux/1.3-extensions/vkspec.html#VUID-VkRayTracingPipelineCreateInfoKHR-pNext-pNext)
+
+## 
+[2026-04-29 06:59:33.722] error: T[0x7f5e7d2d7880] LogRHI:[DeviceManagerVk5_Misc.cpp:113] [Vulkan] ERROR: Validation Error: [ VUID-VkPipelineCreateFlags2CreateInfoKHR-flags-parameter ] | MessageID = 0xac7b1869 | vkCreateRayTracingPipelinesKHR(): pCreateInfos[0].pNext<VkPipelineCreateFlags2CreateInfoKHR>.flags contains flag bits that are not recognized members of VkPipelineCreateFlagBits2KHR. The Vulkan spec states: flags must be a valid combination of VkPipelineCreateFlagBits2KHR values (https://vulkan.lunarg.com/doc/view/1.3.280.0/linux/1.3-extensions/vkspec.html#VUID-VkPipelineCreateFlags2CreateInfoKHR-flags-parameter)

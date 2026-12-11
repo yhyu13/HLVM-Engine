@@ -1796,6 +1796,22 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-08-10T22:58:00.000Z"
+    },
+    {
+      "id": "bug-104",
+      "timestamp": "2026-08-13T00:01:57.509Z",
+      "error_message": "Wrong reference: flash should be pro",
+      "file": "../../../.codex/config.toml",
+      "root_cause": "Used \"flash\" instead of \"pro\"",
+      "fix": "Changed flash → pro",
+      "tags": [
+        "auto-detected",
+        "wrong-reference",
+        "toml"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-08-13T00:01:57.509Z"
     }
   ]
 }

@@ -1,0 +1,425 @@
+diff --git a/Document b/Document
+--- a/Document
++++ b/Document
+@@ -1 +1 @@
+-Subproject commit c8a823ac97b1ebd80e25761371ea6118883e3b15
++Subproject commit c8a823ac97b1ebd80e25761371ea6118883e3b15-dirty
+diff --git a/Engine/Source/Common/Test/TestMiMalloc b/Engine/Source/Common/Test/TestMiMalloc
+deleted file mode 100755
+index d60e8a5..0000000
+Binary files a/Engine/Source/Common/Test/TestMiMalloc and /dev/null differ
+diff --git a/Engine/Source/Runtime/Test/TestRTShadowsGBuffer.cpp b/Engine/Source/Runtime/Test/TestRTShadowsGBuffer.cpp
+index 821e79b..990373b 100644
+--- a/Engine/Source/Runtime/Test/TestRTShadowsGBuffer.cpp
++++ b/Engine/Source/Runtime/Test/TestRTShadowsGBuffer.cpp
+@@ -132,7 +132,7 @@ public:
+ 		// =====================================================================
+ 		HLVM_LOG(LogTest, info, TXT("Loading Sponza scene..."));
+ 		const FString				  GitRoot = FString::Format(TXT("{}"), *GProjectRoot);
+-		const FPath					  ScenePath = FPath(FString::Format(TXT("{}{}"), *GitRoot, TXT("/Samples/Assets/sponza/Sponza01.gltf")));
++		const FPath					  ScenePath = FPath(FString::Format(TXT("{}/Samples/Assets/Sponza/glTF/Sponza.gltf"), *GitRoot));
+ 		Scene = FScene3DLoader::LoadFromFile(ScenePath);
+ 		if (!Scene || Scene->IsEmpty())
+ 		{
+@@ -140,7 +140,8 @@ public:
+ 			return false;
+ 		}
+ 		auto StaticMeshes = Scene->GetAllStaticMesh();
+-		HLVM_LOG(LogTest, info, TXT("Loaded scene with {} meshes"), StaticMeshes.size());
++		auto Materials = Scene->GetAllMaterial();
++		HLVM_LOG(LogTest, info, TXT("Loaded scene with {} meshes, {} materials"), StaticMeshes.size(), Materials.size());
+ 
+ 		// Calculate scene bounding box and center
+ 		glm::vec3 BBoxMin(std::numeric_limits<float>::max());
+@@ -207,6 +208,37 @@ public:
+ 		InitCmdList->close();
+ 		NvrhiDevice->executeCommandList(InitCmdList);
+ 
++		// =====================================================================
++		// Load PBR textures for materials
++		// =====================================================================
++		HLVM_LOG(LogTest, info, TXT("Loading PBR textures..."));
++
++		for (auto& Mat : Materials)
++		{
++			if (Mat->HasTexture(IMaterial::ETextureType::Albedo))
++			{
++				FPath TexPath = Mat->GetTexturePath(IMaterial::ETextureType::Albedo);
++
++				HLVM_LOG(LogTest, info, TXT("Loading albedo texture: {}"), *TexPath);
++
++				nvrhi::CommandListHandle TexCmdList = NvrhiDevice->createCommandList();
++				TexCmdList->open();
++
++				bool LoadSuccess = Mat->LoadTexture(IMaterial::ETextureType::Albedo, NvrhiDevice, TexCmdList);
++
++				if (LoadSuccess)
++				{
++					FTexture& GPUTex = Mat->GetGPUTexture(IMaterial::ETextureType::Albedo);
++					HLVM_LOG(LogTest, info, TXT("Successfully loaded albedo texture: {}x{}"),
++						GPUTex.GetWidth(), GPUTex.GetHeight());
++				}
++				else
++				{
++					HLVM_LOG(LogTest, warn, TXT("Failed to load albedo texture: {}"), *TexPath);
++				}
++			}
++		}
++
+ 		// =====================================================================
+ 		// PHASE 1: GBuffer Pass - Load GBuffer shaders
+ 		// =====================================================================
+@@ -371,53 +403,76 @@ public:
+ 		// =====================================================================
+ 		HLVM_LOG(LogTest, info, TXT("Creating vertex buffer from Sponza mesh..."));
+ 
+-		// Use the first mesh for now (simplification)
+ 		if (StaticMeshes.empty())
+ 		{
+ 			HLVM_LOG(LogTest, err, TXT("No static meshes available for GBuffer rendering"));
+ 			return false;
+ 		}
+ 
+-		const auto& Mesh = StaticMeshes[0];
+-		const auto& Vertices = Mesh->GetVertices();
+-		const auto& Indices = Mesh->GetIndices();
+-
+-		// Store mesh pointer and index count for rendering
+-		SponzaMesh = Mesh;
+-		SponzaIndexCount = static_cast<uint32_t>(Indices.size());
++		AllMeshDrawData.reserve(StaticMeshes.size());
+ 
+-		// Create vertex buffer
++		for (size_t i = 0; i < StaticMeshes.size(); ++i)
+ 		{
+-			nvrhi::BufferDesc VBDesc;
+-			VBDesc.byteSize = Vertices.size() * sizeof(FVertex);
+-			VBDesc.isVertexBuffer = true;
+-			VBDesc.isVolatile = false;
+-			VBDesc.keepInitialState = true;
+-			VBDesc.initialState = nvrhi::ResourceStates::VertexBuffer;
+-			VBDesc.debugName = "SponzaVertexBuffer";
+-			SponzaVertexBuffer = NvrhiDevice->createBuffer(VBDesc);
+-			InitCmdList->open();
+-			InitCmdList->writeBuffer(SponzaVertexBuffer, Vertices.data(), VBDesc.byteSize);
+-			InitCmdList->close();
+-			NvrhiDevice->executeCommandList(InitCmdList);
++			const auto& Mesh = StaticMeshes[i];
++			const auto& Vertices = Mesh->GetVertices();
++			const auto& Indices = Mesh->GetIndices();
++
++			FMeshDrawData DrawData;
++			DrawData.Mesh = Mesh;
++			DrawData.IndexCount = static_cast<uint32_t>(Indices.size());
++
++			nvrhi::CommandListHandle GeomCmdList = NvrhiDevice->createCommandList();
++			GeomCmdList->open();
++
++			// Create vertex buffer
++			{
++				nvrhi::BufferDesc VBDesc;
++				VBDesc.byteSize = Vertices.size() * sizeof(FVertex);
++				VBDesc.isVertexBuffer = true;
++				VBDesc.isVolatile = false;
++				VBDesc.initialState = nvrhi::ResourceStates::CopyDest;
++				VBDesc.debugName = "MeshVertexBuffer";
++				DrawData.VertexBuffer = NvrhiDevice->createBuffer(VBDesc);
++
++				GeomCmdList->beginTrackingBufferState(DrawData.VertexBuffer, nvrhi::ResourceStates::CopyDest);
++				GeomCmdList->writeBuffer(DrawData.VertexBuffer, Vertices.data(), VBDesc.byteSize);
++				GeomCmdList->setPermanentBufferState(DrawData.VertexBuffer, nvrhi::ResourceStates::VertexBuffer);
++			}
++
++			// Create index buffer
++			{
++				nvrhi::BufferDesc IBDesc;
++				IBDesc.byteSize = Indices.size() * sizeof(uint32_t);
++				IBDesc.isIndexBuffer = true;
++				IBDesc.isVolatile = false;
++				IBDesc.initialState = nvrhi::ResourceStates::CopyDest;
++				IBDesc.debugName = "MeshIndexBuffer";
++				DrawData.IndexBuffer = NvrhiDevice->createBuffer(IBDesc);
++
++				GeomCmdList->beginTrackingBufferState(DrawData.IndexBuffer, nvrhi::ResourceStates::CopyDest);
++				GeomCmdList->writeBuffer(DrawData.IndexBuffer, Indices.data(), IBDesc.byteSize);
++				GeomCmdList->setPermanentBufferState(DrawData.IndexBuffer, nvrhi::ResourceStates::IndexBuffer);
++			}
++
++			GeomCmdList->close();
++			NvrhiDevice->executeCommandList(GeomCmdList);
++
++			AllMeshDrawData.push_back(DrawData);
++
++			HLVM_LOG(LogTest, info, TXT("Mesh[{}]: {} vertices, {} indices"),
++				i, Vertices.size(), Indices.size());
+ 		}
+ 
+-		// Create index buffer
++		if (!AllMeshDrawData.empty())
+ 		{
+-			nvrhi::BufferDesc IBDesc;
+-			IBDesc.byteSize = Indices.size() * sizeof(uint32_t);
+-			IBDesc.isIndexBuffer = true;
+-			IBDesc.isVolatile = false;
+-			IBDesc.keepInitialState = true;
+-			IBDesc.initialState = nvrhi::ResourceStates::IndexBuffer;
+-			IBDesc.debugName = "SponzaIndexBuffer";
+-			SponzaIndexBuffer = NvrhiDevice->createBuffer(IBDesc);
+-			InitCmdList->open();
+-			InitCmdList->writeBuffer(SponzaIndexBuffer, Indices.data(), IBDesc.byteSize);
+-			InitCmdList->close();
+-			NvrhiDevice->executeCommandList(InitCmdList);
++			SponzaMesh = AllMeshDrawData[0].Mesh;
++			SponzaIndexCount = AllMeshDrawData[0].IndexCount;
++			SponzaVertexBuffer = AllMeshDrawData[0].VertexBuffer;
++			SponzaIndexBuffer = AllMeshDrawData[0].IndexBuffer;
+ 		}
+ 
++		HLVM_LOG(LogTest, info, TXT("Created Sponza geometry: {} meshes total"), AllMeshDrawData.size());
++
+ 		// Create GBuffer input layout
+ 		{
+ 			nvrhi::VertexAttributeDesc Attrs[4];
+@@ -605,7 +660,7 @@ public:
+ 		// =====================================================================
+ 		{
+ 			nvrhi::BufferDesc BufferDesc;
+-			BufferDesc.byteSize = sizeof(float) * 16;
++			BufferDesc.byteSize = sizeof(float) * 32;
+ 			BufferDesc.isConstantBuffer = true;
+ 			BufferDesc.isVolatile = false;
+ 			BufferDesc.keepInitialState = true;
+@@ -839,15 +894,6 @@ public:
+ 		};
+ 		GBufferCommandList->writeBuffer(ViewConstantsBuffer, ViewConstantsData, sizeof(ViewConstantsData));
+ 
+-		// Create binding set for GBuffer pass
+-		nvrhi::BindingSetDesc GBufferBindingSetDesc;
+-		GBufferBindingSetDesc.bindings = {
+-			nvrhi::BindingSetItem::ConstantBuffer(256, ViewConstantsBuffer),
+-			nvrhi::BindingSetItem::Texture_SRV(0, GBufferPlaceholderTexture),
+-			nvrhi::BindingSetItem::Sampler(128, GBufferLinearSampler)
+-		};
+-		nvrhi::BindingSetHandle GBufferBindingSet = BindingCache.GetOrCreateBindingSet(GBufferBindingSetDesc, GBufferBindingLayout);
+-
+ 		// Clear MRTs first (clearTextureFloat calls endRenderPass internally)
+ 		nvrhi::Color clearBlack(0.f, 0.f, 0.f, 0.f);
+ 		nvrhi::Color clearWhite(1.f, 1.f, 1.f, 1.f);
+@@ -857,36 +903,72 @@ public:
+ 		nvrhi::utils::ClearColorAttachment(GBufferCommandList, GBufferFramebuffer, 3, clearBlack);
+ 		nvrhi::utils::ClearDepthStencilAttachment(GBufferCommandList, GBufferFramebuffer, 1.0f, 0u);
+ 
+-		// Build graphics state
+-		nvrhi::GraphicsState State;
+-		State.setPipeline(GBufferPipeline);
+-		State.setFramebuffer(GBufferFramebuffer);
+-		State.addBindingSet(GBufferBindingSet);
+-
+-		// Set vertex buffer
+-		nvrhi::VertexBufferBinding VBBinding;
+-		VBBinding.setBuffer(SponzaVertexBuffer);
+-		VBBinding.setSlot(0);
+-		VBBinding.setOffset(0);
+-		State.addVertexBuffer(VBBinding);
+-
+-		// Set index buffer
+-		nvrhi::IndexBufferBinding IBBinding;
+-		IBBinding.setBuffer(SponzaIndexBuffer);
+-		IBBinding.setOffset(0);
+-		IBBinding.setFormat(nvrhi::Format::R32_UINT);
+-		State.setIndexBuffer(IBBinding);
+-
+-		// Set viewport for GBuffer pass
+-		nvrhi::Viewport viewport(0.f, float(CurrentFBInfo.width), 0.f, float(CurrentFBInfo.height), 0.0f, 1.0f);
+-		State.viewport.addViewportAndScissorRect(viewport);
+-
+-		GBufferCommandList->setGraphicsState(State);
+-
+-		// Draw Sponza mesh
+-		nvrhi::DrawArguments DrawArgs;
+-		DrawArgs.vertexCount = SponzaIndexCount;
+-		GBufferCommandList->drawIndexed(DrawArgs);
++		// Draw all meshes with per-mesh material binding
++		for (size_t MeshIdx = 0; MeshIdx < AllMeshDrawData.size(); ++MeshIdx)
++		{
++			const auto& DrawData = AllMeshDrawData[MeshIdx];
++
++			// Look up material texture for this mesh
++			nvrhi::TextureHandle DiffuseTex = GBufferPlaceholderTexture;
++			if (DrawData.Mesh && Scene)
++			{
++				auto it = Scene->MeshMultiMaterialMap.find(DrawData.Mesh);
++				if (it != Scene->MeshMultiMaterialMap.end())
++				{
++					auto& materials = it->second;
++					if (!materials.empty())
++					{
++						if (auto PBRMat = std::dynamic_pointer_cast<FPBRMaterial>(materials[0]))
++						{
++							if (PBRMat->HasGPUTexture(IMaterial::ETextureType::Albedo))
++							{
++								DiffuseTex = PBRMat->GetGPUTexture(IMaterial::ETextureType::Albedo).GetTextureSRV();
++								if (!DiffuseTex)
++								{
++									DiffuseTex = GBufferPlaceholderTexture;
++								}
++							}
++						}
++					}
++				}
++			}
++
++			// Create binding set for this mesh's texture
++			nvrhi::BindingSetDesc bindingSetDesc;
++			bindingSetDesc.bindings = {
++				nvrhi::BindingSetItem::ConstantBuffer(256, ViewConstantsBuffer),
++				nvrhi::BindingSetItem::Texture_SRV(0, DiffuseTex),
++				nvrhi::BindingSetItem::Sampler(128, GBufferLinearSampler)
++			};
++			nvrhi::BindingSetHandle bindingSet = BindingCache.GetOrCreateBindingSet(bindingSetDesc, GBufferBindingLayout);
++
++			// Build graphics state
++			nvrhi::GraphicsState State;
++			State.setPipeline(GBufferPipeline);
++			State.setFramebuffer(GBufferFramebuffer);
++			State.addBindingSet(bindingSet);
++
++			nvrhi::VertexBufferBinding VBBinding;
++			VBBinding.setBuffer(DrawData.VertexBuffer);
++			VBBinding.setSlot(0);
++			VBBinding.setOffset(0);
++			State.addVertexBuffer(VBBinding);
++
++			nvrhi::IndexBufferBinding IBBinding;
++			IBBinding.setBuffer(DrawData.IndexBuffer);
++			IBBinding.setOffset(0);
++			IBBinding.setFormat(nvrhi::Format::R32_UINT);
++			State.setIndexBuffer(IBBinding);
++
++			nvrhi::Viewport viewport(0.f, float(CurrentFBInfo.width), 0.f, float(CurrentFBInfo.height), 0.0f, 1.0f);
++			State.viewport.addViewportAndScissorRect(viewport);
++
++			GBufferCommandList->setGraphicsState(State);
++
++			nvrhi::DrawArguments DrawArgs;
++			DrawArgs.vertexCount = DrawData.IndexCount;
++			GBufferCommandList->drawIndexed(DrawArgs);
++		}
+ 
+ 		// Transition GBuffer textures from RenderTarget to ShaderResource
+ 		GBufferCommandList->setTextureState(GBufferDiffuseTexture, nvrhi::AllSubresources, nvrhi::ResourceStates::ShaderResource);
+@@ -956,24 +1038,36 @@ public:
+ 
+ 		// Write lighting constants
+ 		{
+-			// Rotate camera around scene center over time
+-			float angle = static_cast<float>(FrameCount) * 0.05f;  // Slow rotation
+-			float radius = 8.0f;  // Orbit radius inside courtyard
+-			float camX = sinf(angle) * radius;
+-			float camZ = cosf(angle) * radius;
+-			float camY = 5.0f;  // Keep at courtyard floor level
+-
+-			// Look-at target at courtyard center (0, 5, 0)
+-			float lookAtX = 0.f;
+-			float lookAtY = 5.f;
+-			float lookAtZ = 0.f;
+-
+-			// Camera orbits around courtyard center, always looking at center
+-			float LightingData[16] = {
+-				camX, camY, camZ, 1.f,  // CameraPos - rotating around courtyard
+-				lookAtX, lookAtY, lookAtZ, 0.f,  // CameraLookAt - look at courtyard center
+-				0.f, 1.f, 0.f, 0.f,    // CameraUp
+-				0.3f, 0.9f, 0.2f, 1.f    // LightDir: mostly up, angled through side openings, intensity = 1.0
++			// Fixed camera at courtyard center
++			glm::vec3 camPos = glm::vec3(0.0f, 5.0f, 0.0f);
++			glm::vec3 lookAt = glm::vec3(0.0f, 5.0f, 0.0f);
++
++			// Rotating light direction (slower than camera orbit)
++			float lightAngle = static_cast<float>(FrameCount) * 0.02f;
++			float lightX = sinf(lightAngle);
++			float lightY = 0.7f;
++			float lightZ = cosf(lightAngle);
++			glm::vec3 lightDir = glm::normalize(glm::vec3(lightX, lightY, lightZ));
++
++			// Compute inverse view-projection for screen-space UV reconstruction
++			glm::mat4 ViewMatrix = glm::lookAt(camPos, lookAt, glm::vec3(0.f, 1.f, 0.f));
++			float aspectRatio = float(CurrentFBInfo.width) / float(CurrentFBInfo.height);
++			glm::mat4 ProjMatrix = glm::perspective(glm::radians(60.f), aspectRatio, 0.1f, 1000.f);
++			glm::mat4 InvViewProj = glm::inverse(ViewMatrix * ProjMatrix);
++
++			float LightingData[32] = {
++				camPos.x, camPos.y, camPos.z, 1.f,    // CameraPos
++				lookAt.x, lookAt.y, lookAt.z, 0.f,   // CameraLookAt
++				0.f, 1.f, 0.f, 0.f,                  // CameraUp
++				lightDir.x, lightDir.y, lightDir.z, 0.8f,  // LightDir (xyz=dir, w=intensity)
++				// InvViewProj - column-major (column 0)
++				InvViewProj[0][0], InvViewProj[1][0], InvViewProj[2][0], InvViewProj[3][0],
++				// InvViewProj - column 1
++				InvViewProj[0][1], InvViewProj[1][1], InvViewProj[2][1], InvViewProj[3][1],
++				// InvViewProj - column 2
++				InvViewProj[0][2], InvViewProj[1][2], InvViewProj[2][2], InvViewProj[3][2],
++				// InvViewProj - column 3
++				InvViewProj[0][3], InvViewProj[1][3], InvViewProj[2][3], InvViewProj[3][3]
+ 			};
+ 			CommandList->writeBuffer(LightingConstantBuffer, LightingData, sizeof(LightingData));
+ 		}
+@@ -1147,6 +1241,15 @@ private:
+ 	std::shared_ptr<FStaticMesh> SponzaMesh;
+ 	uint32_t SponzaIndexCount = 0;
+ 
++	// Per-mesh data for multi-mesh rendering
++	struct FMeshDrawData {
++		nvrhi::BufferHandle VertexBuffer;
++		nvrhi::BufferHandle IndexBuffer;
++		std::shared_ptr<FStaticMesh> Mesh;
++		uint32_t IndexCount;
++	};
++	TVector<FMeshDrawData> AllMeshDrawData;
++
+ 	// GBuffer pipeline
+ 	nvrhi::InputLayoutHandle GBufferInputLayout;
+ 	nvrhi::BindingLayoutHandle GBufferBindingLayout;
+diff --git a/Engine/Source/Runtime/Test/TestRTShadowsGBuffer_Data/RTShadowsGBuffer.hlsl b/Engine/Source/Runtime/Test/TestRTShadowsGBuffer_Data/RTShadowsGBuffer.hlsl
+index 7f8e240..27fb9da 100644
+--- a/Engine/Source/Runtime/Test/TestRTShadowsGBuffer_Data/RTShadowsGBuffer.hlsl
++++ b/Engine/Source/Runtime/Test/TestRTShadowsGBuffer_Data/RTShadowsGBuffer.hlsl
+@@ -36,6 +36,7 @@ struct LightingConstants
+     float4 CameraLookAt;  // Look-at target position (xyz), w unused
+     float4 CameraUp;
+     float4 LightDir;  // xyz = direction TO light, w = intensity
++    float4x4 InvViewProj;  // For screen-space UV reconstruction
+ };
+ 
+ // g_Lighting: register(b0) - VolatileConstantBuffer at binding 0
+@@ -51,6 +52,16 @@ RWTexture2D<float4> Output : register(u0);
+ // Scene acceleration structure - binding 0, space 0 (SRV/TLAS)
+ RaytracingAccelerationStructure SceneBVH : register(t0);
+ 
++// GBuffer textures
++Texture2D<float4> GBufferDepth : register(t1);
++Texture2D<float4> GBufferDiffuse : register(t2);
++Texture2D<float4> GBufferSpecular : register(t3);
++Texture2D<float4> GBufferNormals : register(t4);
++Texture2D<float4> GBufferEmissive : register(t5);
++
++// Sampler for GBuffer sampling
++SamplerState LinearSampler : register(s0);
++
+ // =============================================================================
+ // Ray Generation Shader
+ // =============================================================================
+@@ -164,6 +175,11 @@ void ClosestHit(inout ShadowPayload payload : SV_RayPayload, in float3 hitAttr :
+     // Calculate world position from stored ray origin and direction
+     float3 worldPos = payload.rayOrigin + payload.rayDir * payload.hitT;
+ 
++    // Sample GBuffer for albedo using screen-space UV
++    float4 clipPos = mul(g_Lighting.InvViewProj, float4(worldPos, 1.0));
++    float2 screenUV = clipPos.xy / clipPos.w * 0.5 + 0.5;
++    float3 albedo = GBufferDiffuse.SampleLevel(LinearSampler, screenUV, 0).rgb;
++
+     // Cast shadow ray toward light (g_Lighting.LightDir is direction TO light, so shadow ray goes TO light)
+     float3 shadowDir = normalize(g_Lighting.LightDir.xyz);
+ 
+diff --git a/Engine/Source/Runtime/Test/TestRTShadowsGBuffer_Data/RTShadowsGBuffer.sblob b/Engine/Source/Runtime/Test/TestRTShadowsGBuffer_Data/RTShadowsGBuffer.sblob
+index 0f09508..271c416 100644
+Binary files a/Engine/Source/Runtime/Test/TestRTShadowsGBuffer_Data/RTShadowsGBuffer.sblob and b/Engine/Source/Runtime/Test/TestRTShadowsGBuffer_Data/RTShadowsGBuffer.sblob differ

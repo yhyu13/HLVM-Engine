@@ -100,3 +100,7 @@ node_modules/
 
 # Local service scratch data
 Engine/Scripts/Redis/tmp/
+
+# Local runtime/editor scratch (not project content)
+imgui.ini
+/build/
