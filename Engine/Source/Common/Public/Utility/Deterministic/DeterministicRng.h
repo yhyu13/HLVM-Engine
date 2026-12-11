@@ -18,7 +18,10 @@
 
 #pragma once
 
-#include "Platform/PlatformDefinition.h"  // for TUINT64
+#include <cmath>
+
+#include "Definition/KeywordDefinition.h"
+#include "Definition/TypeDefinition.h"  // for TUINT64
 
 namespace hlvm
 {
@@ -47,6 +50,49 @@ namespace hlvm
 
 			// XOR-fold with base seed so changing the base also changes output.
 			return Z ^ (BaseSeed * UINT64_C(0x2545F4914F6CDD1D));
+		}
+
+		/**
+		 * Hash a stream name with FNV-1a 64.
+		 *
+		 * Names are the stable public key for a named RNG stream; hashing turns
+		 * an arbitrary name into a fixed 64-bit value that can seed derivation.
+		 * FNV-1a is used because it is a small, dependency-free, in-lineable
+		 * constexpr, and the hash itself is never exposed as a security
+		 * primitive.
+		 *
+		 * Contract:
+		 *   HashName("gameplay") == HashName("gameplay")   (deterministic)
+		 *   HashName("a") != HashName("b") for the names in use
+		 *   HashName(nullptr) == FNV-1a offset basis       (empty input)
+		 */
+		static constexpr TUINT64 HashName(const char* Name) noexcept
+		{
+			TUINT64 Hash = UINT64_C(0xCBF29CE484222325);
+			if (Name != nullptr)
+			{
+				for (const char* Cursor = Name; *Cursor != '\0'; ++Cursor)
+				{
+					// Cast through unsigned char so the byte value is canonical
+					// on platforms where plain char is signed.
+					Hash ^= static_cast<TUINT64>(static_cast<TUINT8>(static_cast<unsigned char>(*Cursor)));
+					Hash *= UINT64_C(0x100000001B3);
+				}
+			}
+			return Hash;
+		}
+
+		/**
+		 * Derive the 64-bit seed of a named stream from one root seed.
+		 *
+		 * The root seed and the name both feed the derivation, so two runs with
+		 * the same root seed get the same stream seeds, and changing either the
+		 * root seed or the name changes the stream. The result is suitable as
+		 * the initial state of a splitmix64/xoshiro/PCG stream.
+		 */
+		static constexpr TUINT64 DeriveStreamSeed(TUINT64 RootSeed, const char* StreamName) noexcept
+		{
+			return DeriveSeed(RootSeed, HashName(StreamName));
 		}
 	};
 } // namespace hlvm
