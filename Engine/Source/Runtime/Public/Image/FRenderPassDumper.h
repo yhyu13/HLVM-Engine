@@ -65,9 +65,12 @@ public:
     // Does NOT throw or fail the test — just logs the result.
     bool CompareAgainstReference(const FString& referencePath, float thresholdMSE = 0.01f);
 
-private:
+    // Release the staging texture and stored source pointer. Safe to call more
+    // than once; the destructor also calls it. Call this before destroying the
+    // device so the staging buffer is not leaked past vkDestroyDevice.
     void Shutdown();
 
+private:
     nvrhi::IDevice* mDevice = nullptr;
     nvrhi::StagingTextureHandle mStagingTexture;
     nvrhi::ITexture* mSourceTexture = nullptr;
