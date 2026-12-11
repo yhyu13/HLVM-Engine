@@ -1,0 +1,41 @@
+{
+  "captured": "2026-12-12",
+  "submodules": {
+    "Engine/Source/Dependency/vcpkg": "543dcb5337b9b3e925dcf9418b38869080cac080",
+    "Engine/Scripts/pycmake": "6e29ff0b06c0c5ad8a9f43c7cefffbc92b5980f2",
+    "Engine/Scripts/pyarg": "ddcdb2f7aa21a57f9a613260bbcacc27e99b98a2",
+    "Engine/Source/Plugin/mcp-framework": "357736ac6081971e15d702636e84e632a9603197"
+  },
+  "vcpkg": {
+    "commit": "543dcb5337b9b3e925dcf9418b38869080cac080",
+    "commit_date": "2026-01-05 22:11:51 +0800",
+    "branch": "hlvm_0709_2025"
+  },
+  "pycmake": {
+    "commit": "6e29ff0b06c0c5ad8a9f43c7cefffbc92b5980f2",
+    "branch": "master"
+  },
+  "nvrhi": {
+    "repo": "https://github.com/yhyu13/NVRHI.git",
+    "git_tag": "472f99ac68251970dc9e75afa1648c9bc4db7e83"
+  },
+  "triplet": {
+    "path": "Engine/Source/Dependency/vcpkg/triplets/x64-linux.cmake",
+    "sha256": "3600011444071beb27b81ff82b3c866e3d4054636e3011609deb313d2baf57fd"
+  },
+  "generator_inputs": {
+    "Engine/Source/Runtime/Runtime_cmake.py": "6d457daa26f673ddb0dc3bacf342b863d5fff3f1e57cf7675e768823f6ab20a3",
+    "Engine/Source/Common/Common_cmake.py": "2e4e6846ba9382a5f194e498ee8813b4f68a3fb0b944c21dc7a387119ba3b0ae",
+    "Engine/Scripts/pycmake/PyCMake/cmakecpp.py": "004e714753395379c42c0660e97842b38d8c005a653654e1a6a3cae3834394fb"
+  },
+  "compiler": {
+    "path": "Binary/GNULinux-x64/Clang-17/clang++-17",
+    "version": "Ubuntu clang version 17.0.6 (++20231208085846+6009708b4367-1~exp1~20231208085949.74)"
+  },
+  "conda_env": "hlvm",
+  "binary_cache": {
+    "path": "/home/hangyu5/.cache/vcpkg/archives",
+    "entries": 256,
+    "size_gb": 5.63
+  }
+}

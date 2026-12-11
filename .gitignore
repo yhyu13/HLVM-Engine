@@ -104,3 +104,6 @@ Engine/Scripts/Redis/tmp/
 # Local runtime/editor scratch (not project content)
 imgui.ini
 /build/
+
+# vcpkg manifest-mode install trees (per build config)
+vcpkg_installed/

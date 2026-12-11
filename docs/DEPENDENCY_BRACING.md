@@ -1,0 +1,92 @@
+# Dependency Bracing — defer the refactor, contain the impact
+
+Dated 2026-12-11. Companion to `docs/DEPENDENCY_MANAGEMENT_ANALYSIS.md`. The
+dependency refactor (baseline + overrides, overlay ports, upstream vcpkg) is
+deferred. This document is the *brace*: the minimum guardrails so that a
+deferred upgrade cannot silently break the active AI-native feature slices.
+
+## What is now pinned
+
+`Engine/Scripts/deps/deps.lock.json` records the known-good dependency state:
+
+- vcpkg submodule commit + date + branch (`hlvm_0709_2025`)
+- pycmake / pyarg / mcp-framework submodule commits
+- NVRHI fork git tag (the tag embedded in `Runtime_cmake.py`)
+- `x64-linux` triplet sha256
+- generator-input sha256 (`Runtime_cmake.py`, `Common_cmake.py`, `cmakecpp.py`)
+- bundled compiler path + version (Clang 17.0.6)
+- binary-cache location and entry count
+
+## The doctor
+
+```bash
+Engine/Scripts/deps/deps_doctor.sh            # verify; exit 0 = matches lock
+Engine/Scripts/deps/deps_doctor.sh --update   # re-capture after an intentional change
+```
+
+Default mode is read-only and fast (it does not walk the 5.3 GB cache). It fails
+with `DRIFT DETECTED` and exit 1 when any pinned value moved. Verified behaviour:
+a tampered vcpkg commit produced exit 1; restoring the lock returned exit 0.
+
+## Policy while the refactor is deferred
+
+1. *No dependency change inside a feature slice.* The S1/S2/… worktrees must not
+   touch submodule pointers, `*_cmake.py`, `vcpkg.json`, the triplet, or the NVRHI
+   tag. A dependency change is its own slice with its own worktree and evidence.
+2. *Never upgrade on `main` or `dev`.* Branch from `dev`, upgrade in a throwaway
+   worktree, and merge only after a clean configure + L1 build on both modules.
+3. *Run the doctor before and after.* Before starting dep-adjacent work, and
+   after any `git submodule update` / `git pull`. If it fails, stop and identify
+   the drift instead of rebuilding blindly.
+4. *One package per attempt.* Even though the version is global today, change
+   only one thing per branch so a failure is attributable.
+
+## Rollback playbook (when an upgrade or a pull breaks the build)
+
+```bash
+# 1. Return submodules to the pinned commits
+git submodule update --init --recursive
+git -C Engine/Source/Dependency/vcpkg checkout <locked commit>
+git -C Engine/Scripts/pycmake checkout <locked commit>
+
+# 2. Regenerate and clean (ABI mismatch is the usual cause of "worked in cache, fails now")
+./GenerateCMakeProjects.sh
+./Build.sh --Config=Debug --Rebuild --Test
+
+# 3. Confirm you are back
+Engine/Scripts/deps/deps_doctor.sh
+```
+
+The 5.3 GB `~/.cache/vcpkg/archives` is the rollback accelerator: the pinned
+commits hit cache, so recovery is a rebuild-from-cache, not a rebuild-from-source.
+Do not delete it without capturing a new lock first.
+
+## Intentional upgrade procedure (when one is actually needed)
+
+1. Isolated worktree from `dev`; `Engine/Scripts/deps/deps_doctor.sh` first.
+2. Make the smallest change (one port / one override / one NVRHI tag).
+3. `./GenerateCMakeProjects.sh`, then L1 build Common and Runtime separately.
+4. If it works, `deps_doctor.sh --update`, review the lock diff, commit the lock
+   *with* the change. If it fails, abandon the worktree; `dev` is untouched.
+
+## Triggers that end the deferral
+
+Stop deferring and do the Me 2 refactor (see the analysis) when any of these fire:
+
+- a security advisory/CVE affects a pinned port and no fork patch exists;
+- a needed engine feature requires a newer port that the `hlvm` branch cannot carry;
+- fork rebases keep conflicting in `ports/`/`versions/` (repeated SOP failures);
+- a dependency bug blocks a Phase-1 slice with no local workaround;
+- two unrelated upgrades need to land in the same window (the "combined crash"
+  pattern) — that is the signal the global-version model has to go.
+
+## What is still unprotected (known gaps)
+
+- The generated `vcpkg.json` manifests are git-ignored, so the *resolved* package
+  set is reproduced only by re-running vcpkg with the pinned submodule; it is not
+  itself hashed. The doctor pins the inputs, not the resolved output.
+- Per-build `vcpkg_installed` trees are large and duplicated; the doctor does not
+  verify them, only the binary cache's presence.
+- NVRHI is pinned by tag in `Runtime_cmake.py` and patched by
+  `nvrhi-rhi2.patch`; the doctor catches a tag change but not a patch that no
+  longer applies. A NVRHI bump still needs a manual patch-apply check.
