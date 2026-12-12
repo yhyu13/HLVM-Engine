@@ -173,3 +173,17 @@ Inferred (not measured in this pass): the exact number of fork commits ahead of
 upstream, which ports most often cause failures, and whether `overrides` +
 baseline will resolve cleanly on this fork — these need an isolated worktree test
 before adopting Me 2.
+
+## 9. Addendum 2026-12-12 — measured result
+
+- Implemented the missing resolved-output lock: `Engine/Scripts/deps/deps_resolved.py`
+  writes `deps.resolved.json` from a manifest-mode `vcpkg_installed/vcpkg/status`
+  (<u>178 packages</u> captured). `deps_doctor.sh` checks it; drift is detected.
+- Probed `builtin-baseline` in a scratch manifest with the vendored vcpkg
+  (2024-01-11). It fails: `bitserializer@0.65 does not have required feature
+  msgpack-archive`. `ports/bitserializer` is 0.80; `versions/baseline.json` says
+  0.65. The fork's versions DB is stale, so Me 2 (baseline + overrides) is
+  blocked on updating that DB, not on the engine code.
+- Consequence: the cheap, safe win was the resolved lock (done). The real
+  decoupling still requires either fixing the fork's `versions/` data or moving
+  to upstream vcpkg + `overlay-ports/` (You 1).

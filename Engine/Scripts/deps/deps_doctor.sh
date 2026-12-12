@@ -12,7 +12,7 @@ ROOT=$(cd "$SCRIPT_DIR/../../.." && pwd)
 cd "$ROOT"
 LOCK="$SCRIPT_DIR/deps.lock.json"
 
-python3 - "$LOCK" "$@" <<'PY'
+if python3 - "$LOCK" "$@" <<'PY'
 import json, os, re, subprocess, sys, hashlib, datetime
 
 lock_path = sys.argv[1]
@@ -169,3 +169,13 @@ print("[deps] OK — dependency state matches deps.lock.json")
 for w in warns:
     print("  WARN", w)
 PY
+then
+    :
+else
+    exit 1
+fi
+
+# Resolved-version lock (the installed package set), if captured.
+if [ "${1:-}" != "--update" ]; then
+    python3 "$SCRIPT_DIR/deps_resolved.py" --check || exit 1
+fi

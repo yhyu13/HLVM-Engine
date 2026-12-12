@@ -90,3 +90,23 @@ Stop deferring and do the Me 2 refactor (see the analysis) when any of these fir
 - NVRHI is pinned by tag in `Runtime_cmake.py` and patched by
   `nvrhi-rhi2.patch`; the doctor catches a tag change but not a patch that no
   longer applies. A NVRHI bump still needs a manual patch-apply check.
+
+## 2026-12-12 update — resolved-version lock added; baseline blocked
+
+- **Resolved lock.** `Engine/Scripts/deps/deps_resolved.py` + `deps.resolved.json`
+  now pin the *installed* package set (<u>178 packages</u>, parsed from
+  `vcpkg_installed/vcpkg/status`). `deps_doctor.sh` verifies both the input lock
+  and the resolved lock; a tampered versions file produces exit 1. This closes
+  the "resolved output not hashed" gap above. Regenerate intentionally with
+  `deps_resolved.py --update` after a real dependency change.
+- **`builtin-baseline` is blocked.** A scratch-manifest `vcpkg install --dry-run`
+  with `"builtin-baseline": "543dcb5..."` failed:
+  `bitserializer@0.65 does not have required feature msgpack-archive needed by common`.
+  Root cause: `ports/bitserializer` is **0.80** but `versions/baseline.json` still
+  says **0.65** — the fork's versions DB is stale relative to its ports. So the
+  quick Me-2 baseline cannot be adopted until the fork's `versions/` DB is
+  updated, or until the repo moves to upstream vcpkg + `overlay-ports/`.
+- **Next deps step (not done):** either (a) update the fork's
+  `versions/baseline.json` + version entries for the ports it changed, or
+  (b) the larger You-1 migration to upstream vcpkg with a small overlay for the
+  patched ports. The resolved lock now makes either migration auditable.
