@@ -110,3 +110,45 @@ Stop deferring and do the Me 2 refactor (see the analysis) when any of these fir
   `versions/baseline.json` + version entries for the ports it changed, or
   (b) the larger You-1 migration to upstream vcpkg with a small overlay for the
   patched ports. The resolved lock now makes either migration auditable.
+
+## Verification protocol for a dependency change
+
+Use this for any upgrade. It is what the 2026-12-12 drill exercised.
+
+1. **Invariant (no change):** `Engine/Scripts/deps/deps_doctor.sh` exits 0 —
+   input lock (`deps.lock.json`) and resolved lock (`deps.resolved.json`) both
+   match.
+2. **Detect a change:** after an intentional edit, the doctor must exit 1 with
+   `[deps] DRIFT` / `[deps-resolved] DRIFT`. If it stays green, the change was
+   not actually applied.
+3. **Resolution dry-run:** stage the new port/version (e.g., an overlay from
+   upstream) and run `vcpkg install --dry-run` on a scratch manifest. This shows
+   the intended version before any build.
+4. **Real build:** configure/build through `./Build.sh` with
+   `VCPKG_OVERLAY_PORTS` set; do not build the whole registry.
+5. **Tests:** the targeted test at `--TestRepeatNum=2`, then the full Common
+   suite. Runtime changes also need the Runtime Debug sweep.
+6. **No collateral:** diff `deps.resolved.json` before/after; only the intended
+   package (and its real transitive dependents) may change.
+7. **Accept:** `deps_resolved.py --update`, then doctor exits 0.
+8. **Rollback:** if any step fails, remove the overlay/install tree and rebuild
+   without it; the doctor must return to 0 before the change is abandoned.
+
+## Upgrade drill 2026-12-12 — magic-enum 0.9.5 → 0.10.0 (correctly rejected)
+
+- Overlay from `upstream/master` resolved in a scratch `vcpkg install --dry-run`:
+  `magic-enum:x64-linux@0.10.0`.
+- Real build with `VCPKG_OVERLAY_PORTS` failed:
+  `Engine/Source/Common/Public/Definition/EnumDefinition.h:7:10: fatal error:
+  'magic_enum.hpp' file not found`. Upstream 0.10.0 moved the header to
+  `include/magic_enum/magic_enum.hpp`.
+- The partial rollback left a mixed install tree (headers from 0.10.0, manifest
+  reinstalled 0.9.5); the **resolved lock caught it**:
+  `CHANGED magic-enum: lock=0.9.5 current=0.10.0`.
+- Clean reinstall (`rm -rf Build/Debug/vcpkg_installed` then rebuild with no
+  overlay) restored 0.9.5; `TestUtility` passed twice and the doctor is OK.
+- Conclusion: the system correctly prevents a breaking upgrade from landing, and
+  rollback is verifiable. To adopt magic-enum 0.10.0, first adapt the include to
+  `magic_enum/magic_enum.hpp` (and check `magic_enum::` API use).
+- Next safe upgrade candidates (available upstream): `zstd` 1.5.5→1.6.0,
+  `sol2` 3.3.1→3.5.0. Run the same protocol.
